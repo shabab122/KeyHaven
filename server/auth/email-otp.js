@@ -1,5 +1,6 @@
 import { randomInt, createHmac, timingSafeEqual } from 'node:crypto';
 import { lookup, randomId } from './secrets.js';
+import { hasStrong } from './factor-policy.js';
 import { HttpError } from '../http.js';
 
 export function makeEmailOtp({ store, config, now, auth, limits, sendMail }) {
@@ -81,8 +82,8 @@ export function makeEmailOtp({ store, config, now, auth, limits, sendMail }) {
     const user = await store.users.findOne({ _id: row.userId, version: row.version });
     if (
       !user ||
-      (purpose === 'login' && !user.emailTwoFactor) ||
-      (purpose === 'enable' && user.emailTwoFactor)
+      (purpose === 'login' && (!user.emailTwoFactor || hasStrong(user))) ||
+      (purpose === 'enable' && (user.emailTwoFactor || hasStrong(user)))
     )
       throw invalid();
     return { row, user, raw };

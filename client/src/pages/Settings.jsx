@@ -223,10 +223,10 @@ function RecoverySettings({ account }) {
             I saved my key · sign in
           </a>
         </div>
-      ) : !account.twoFactor ? (
+      ) : !account.mfaEnabled ? (
         <div className="action-panel">
-          <p>Enable email sign-in verification to create an independent recovery key.</p>
-          <a className="secondary" href="/dashboard">
+          <p>Enable a sign-in verification method to create an independent recovery key.</p>
+          <a className="secondary" href="/security">
             Manage sign-in verification
           </a>
         </div>
@@ -236,9 +236,9 @@ function RecoverySettings({ account }) {
             {account.recoveryKeyConfigured ? 'Key configured' : 'No recovery key yet'}
           </span>
           <p className="small-note">
-            Required for password reset with email sign-in verification enabled. Generating a new
-            key replaces the previous key, signs out all sessions and requires a fresh email-code
-            sign-in within five minutes.
+            An independent backup for password reset. Generating a new key replaces the previous
+            one, signs out all sessions and requires a fresh sign-in with your enrolled method
+            within five minutes.
           </p>
           <form
             onSubmit={(e) => {
@@ -292,7 +292,7 @@ export function Settings({ account, link }) {
             <div className="settings-tip">
               <ShieldCheck size={20} />
               <p>
-                Changes to sign-in credentials require your current password. If email sign-in
+                Changes to sign-in credentials require your current password. If sign-in
                 verification is on, sign in again first.
               </p>
             </div>

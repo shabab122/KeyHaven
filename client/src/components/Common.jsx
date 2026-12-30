@@ -180,8 +180,10 @@ export function Guide() {
             </p>
             <h3>3. Start a session</h3>
             <p>
+              Authenticator codes and passkeys supersede email login verification when enrolled.
               Only after every required check does the server create a session. Its random ID is in
-              an HttpOnly cookie. It expires after 30 minutes or ends when you sign out.
+              an HttpOnly cookie. It expires after 15 minutes of inactivity or 30 minutes in total,
+              or ends when you sign out.
             </p>
           </div>
           <button className="primary" onClick={() => setOpen(false)}>

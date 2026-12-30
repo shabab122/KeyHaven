@@ -5,6 +5,7 @@ import { event } from '../db/store.js';
 import { randomId } from '../auth/secrets.js';
 import { accountView } from '../auth/credentials.js';
 import { hashPassword, verifyPassword } from '../auth/hashes.js';
+import { hasStrong } from '../auth/factor-policy.js';
 import { emailField, passwordField } from './lifecycle.js';
 
 const loginData = z.object({ email: emailField, password: passwordField }).strict();
@@ -14,7 +15,11 @@ export async function accountRoutes(ctx) {
   const api = Router();
   const dummyHash = await hashPassword(randomId(), config.passwordAlgorithm);
   api.get('/config', async (req, res) =>
-    res.json({ signedIn: Boolean(await auth.identify(req)), pending: await otp.loginStatus(req) })
+    res.json({
+      signedIn: Boolean(await auth.identify(req)),
+      pending: (await ctx.advanced.status(req)) ?? (await otp.loginStatus(req)),
+      passkeyAvailable: config.passkeyAvailable,
+    })
   );
   api.post('/login', limits.byIp('login', 15), async (req, res) => {
     const { email, password } = body(req, loginData);
@@ -28,6 +33,7 @@ export async function accountRoutes(ctx) {
     }
     await guard.clear();
     await auth.revoke(req, res);
+    if (hasStrong(user)) return res.status(202).json(await ctx.advanced.beginLogin(res, user));
     if (user.emailTwoFactor === true) {
       const result = await otp.send(res, user, 'login');
       return res.status(202).json({ ...result, next: 'verify' });
@@ -37,10 +43,10 @@ export async function accountRoutes(ctx) {
       { $push: event('Signed in with password', now()) }
     );
     if (!saved.matchedCount) throw new HttpError(401, 'Sign in again to continue.');
-    await auth.issue(res, user, 'password');
+    await auth.issue(res, user, 'password', req);
     res.json({ next: 'dashboard' });
   });
-  api.get('/me', auth.required, (req, res) => res.json(accountView(req.auth)));
+  api.get('/me', auth.required, (req, res) => res.json(accountView(req.auth, config)));
   api.post('/logout', async (req, res) => {
     await auth.revoke(req, res);
     res.status(204).end();

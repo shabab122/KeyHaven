@@ -1,9 +1,9 @@
 {
   "name": "keyhaven-auth",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
-  "description": "Keyhaven 2.1: verified registration, account recovery and security settings",
+  "description": "Keyhaven 2.2: advanced authentication, passkeys, TOTP and session management",
   "engines": {
     "node": ">=22.14"
   },
@@ -17,18 +17,22 @@
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
+    "@simplewebauthn/browser": "14.2.0",
+    "@simplewebauthn/server": "14.2.1",
+    "argon2": "0.45.3",
     "bcrypt": "6.0.0",
     "cookie": "1.1.1",
     "express": "5.3.0",
     "helmet": "8.3.1",
     "lucide-react": "1.93.0",
     "mongodb": "7.10.1",
+    "nodemailer": "11.4.1",
+    "otpauth": "9.6.0",
+    "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "4.6.7",
-    "zxcvbn": "4.4.2",
-    "argon2": "0.45.3",
-    "nodemailer": "11.4.1"
+    "zxcvbn": "4.4.2"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

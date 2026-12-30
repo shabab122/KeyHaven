@@ -4,6 +4,8 @@ import './style.css';
 import { Access } from './pages/Access';
 import { Dashboard } from './pages/Dashboard';
 import { Settings } from './pages/Settings';
+import { Security } from './pages/Security';
+import { Sessions } from './pages/Sessions';
 import { Comparison } from './pages/Comparison';
 import { Brand } from './components/Common';
 import { api } from './api';
@@ -26,13 +28,21 @@ window.addEventListener('hashchange', () => {
 });
 async function start() {
   try {
-    if (['/dashboard', '/comparison', '/settings'].includes(location.pathname)) {
+    if (
+      ['/dashboard', '/comparison', '/settings', '/security', '/sessions'].includes(
+        location.pathname
+      )
+    ) {
       const account = await api('me');
       root.render(
         location.pathname === '/comparison' ? (
           <Comparison />
         ) : location.pathname === '/settings' ? (
           <Settings account={account} link={link} />
+        ) : location.pathname === '/security' ? (
+          <Security account={account} />
+        ) : location.pathname === '/sessions' ? (
+          <Sessions />
         ) : (
           <Dashboard initial={account} />
         )
@@ -41,7 +51,10 @@ async function start() {
       const info = await api('config');
       if (info.signedIn && !['/reset', '/forgot', '/register'].includes(location.pathname))
         location.replace('/dashboard');
-      else root.render(<Access pending={info.pending} link={link} />);
+      else
+        root.render(
+          <Access pending={info.pending} link={link} passkeyAvailable={info.passkeyAvailable} />
+        );
     }
   } catch (error) {
     if (error.status === 401) return location.replace('/login');
