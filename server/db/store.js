@@ -1,4 +1,5 @@
 export async function initStore(db) {
+  const auditEvents = db.collection('auditEvents');
   const users = db.collection('users');
   const sessions = db.collection('sessions');
   const challenges = db.collection('emailChallenges');
@@ -6,6 +7,10 @@ export async function initStore(db) {
   const securityChallenges = db.collection('securityChallenges');
   const accountLinks = db.collection('accountLinks');
   await Promise.all([
+    auditEvents.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    auditEvents.createIndex({ userId: 1, at: -1, _id: -1 }),
+    auditEvents.createIndex({ userId: 1, type: 1, at: -1 }),
+    auditEvents.createIndex({ userId: 1, severity: 1, readAt: 1 }),
     users.createIndex({ email: 1 }, { unique: true }),
     sessions.createIndex({ userId: 1 }),
     users.createIndex(
@@ -18,7 +23,7 @@ export async function initStore(db) {
       c.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
     ),
   ]);
-  return { users, sessions, challenges, limits, accountLinks, securityChallenges };
+  return { users, sessions, challenges, limits, accountLinks, securityChallenges, auditEvents };
 }
 
 export function event(label, time) {

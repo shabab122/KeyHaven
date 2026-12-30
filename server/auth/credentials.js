@@ -27,7 +27,7 @@ export function deviceLabel(ua = '') {
             : 'Unknown device';
   return browser + ' · ' + os;
 }
-export function makeCredentials({ store, config, now }) {
+export function makeCredentials({ store, config, now, audit }) {
   const options = { httpOnly: true, secure: config.secure, sameSite: 'strict', path: '/' };
   const prefix = config.secure ? '__Host-kh_' : 'kh_';
   const authName = prefix + 'auth',
@@ -58,7 +58,7 @@ export function makeCredentials({ store, config, now }) {
       },
     ],
   });
-  async function issue(res, user, method, req) {
+  async function issue(res, user, method, req, { signIn = true } = {}) {
     const raw = randomId(),
       iat = Math.floor(now() / 1000);
     await store.sessions.insertOne({
@@ -71,6 +71,7 @@ export function makeCredentials({ store, config, now }) {
       lastSeenAt: new Date(now()),
       expiresAt: new Date(now() + config.sessionSeconds * 1000),
     });
+    if (signIn) await audit.signedIn(user._id, req, method);
     clearStep(res);
     clearWeb(res);
     res.cookie(authName, raw, { ...options, maxAge: config.sessionSeconds * 1000 });

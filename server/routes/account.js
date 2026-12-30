@@ -28,7 +28,11 @@ export async function accountRoutes(ctx) {
     const user = await store.users.findOne({ email });
     const matches = await verifyPassword(password, user?.passwordHash ?? dummyHash);
     if (!user || !matches) {
-      await guard.fail();
+      try {
+        await guard.fail();
+      } finally {
+        await ctx.audit.failure('login.failed', user?._id, req, 'password');
+      }
       throw new HttpError(401, 'Email or password is incorrect.');
     }
     await guard.clear();
@@ -46,9 +50,16 @@ export async function accountRoutes(ctx) {
     await auth.issue(res, user, 'password', req);
     res.json({ next: 'dashboard' });
   });
-  api.get('/me', auth.required, (req, res) => res.json(accountView(req.auth, config)));
+  api.get('/me', auth.required, async (req, res) =>
+    res.json({
+      ...accountView(req.auth, config),
+      unreadAlerts: await ctx.audit.unreadCount(req.auth.user._id),
+    })
+  );
   api.post('/logout', async (req, res) => {
+    const identity = await auth.identify(req);
     await auth.revoke(req, res);
+    if (identity) await ctx.audit.record('logout', identity.user._id, req);
     res.status(204).end();
   });
   return api;

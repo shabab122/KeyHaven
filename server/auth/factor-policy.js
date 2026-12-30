@@ -29,7 +29,11 @@ export async function reauthenticate(ctx, req, password) {
   const guard = limits.byAccount('password', user.email);
   await guard.check();
   if (!(await verifyPassword(password, user.passwordHash))) {
-    await guard.fail();
+    try {
+      await guard.fail();
+    } finally {
+      await ctx.audit.record('reauth.failed', user._id, req, 'password');
+    }
     throw new HttpError(401, 'Current password is incorrect.');
   }
   const accepted = hasStrong(user) ? ['totp', 'passkey', 'recovery-code'] : ['email-otp'];

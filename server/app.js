@@ -14,6 +14,8 @@ import { lifecycleRoutes } from './routes/lifecycle.js';
 import { makeAdvancedChallenges } from './auth/advanced-challenges.js';
 import { advancedRoutes } from './routes/advanced.js';
 import { sessionsRoutes } from './routes/sessions.js';
+import { makeAudit } from './auth/audit.js';
+import { activityRoutes } from './routes/activity.js';
 import { comparisonRoutes } from './routes/comparison.js';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -25,6 +27,7 @@ export async function createApp(
   const app = express();
   app.disable('x-powered-by');
   const ctx = { config, store: await initStore(db), now, sendMail };
+  ctx.audit = makeAudit(ctx);
   ctx.auth = makeCredentials(ctx);
   ctx.limits = makeLimits(ctx);
   ctx.advanced = makeAdvancedChallenges(ctx);
@@ -60,6 +63,7 @@ export async function createApp(
     lifecycleRoutes(ctx),
     advancedRoutes(ctx),
     sessionsRoutes(ctx),
+    activityRoutes(ctx),
     emailRoutes(ctx),
     comparisonRoutes(ctx),
     (req, res) => res.status(404).json({ message: 'Unknown API route.' })
@@ -67,7 +71,7 @@ export async function createApp(
   app.use('/assets', express.static(root + 'assets', { index: false, fallthrough: false }));
   const shell = (req, res) => res.set('Cache-Control', 'no-store').sendFile(root + 'index.html');
   app.get(
-    ['/dashboard', '/comparison', '/settings', '/security', '/sessions'],
+    ['/dashboard', '/comparison', '/settings', '/security', '/sessions', '/activity'],
     async (req, res) => {
       res.set('Cache-Control', 'no-store');
       if (!(await ctx.auth.identify(req))) return res.redirect(303, '/login');

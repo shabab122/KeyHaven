@@ -5,7 +5,7 @@ import { hasStrong } from '../auth/factor-policy.js';
 import { event } from '../db/store.js';
 
 const codeData = z.object({ code: z.string().regex(/^\d{6}$/) }).strict();
-export function emailRoutes({ store, now, auth, otp, limits }) {
+export function emailRoutes({ store, now, auth, otp, limits, audit }) {
   const api = Router();
   api.post('/email/enable', auth.required, limits.byIp('email-send', 10, 600), async (req, res) => {
     if (req.auth.user.emailTwoFactor || hasStrong(req.auth.user))
@@ -27,7 +27,8 @@ export function emailRoutes({ store, now, auth, otp, limits }) {
     if (!updated) throw new HttpError(401, 'Sign in again to continue.');
     // Enabling 2FA invalidates every older password-only session.
     await store.sessions.deleteMany({ userId: user._id, ver: { $lte: user.version } });
-    await auth.issue(res, updated, 'email-otp', req);
+    await audit.record('factor.email-enabled', user._id, req);
+    await auth.issue(res, updated, 'email-otp', req, { signIn: false });
     res.json({ message: 'Email verification is now on.' });
   });
   api.post(

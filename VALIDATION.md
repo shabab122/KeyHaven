@@ -1,19 +1,20 @@
-# Validation — Keyhaven 2.2.0
+# Validation — Keyhaven 2.3.0
 
-Date: 30 December 2026. Source: supplied Keyhaven_v2.1.0.zip (unaltered).
-Source SHA-256: 3b2f9690237990709d3baf3c2942063165828ea18cfd277aa68b70d19016ba43
+Date: 30 December 2026. Source: immutable supplied Keyhaven_v2.2.0.zip.
+Source SHA-256: 6627ae19857470263b6c3f8b7f1bcf08de3bb12f935f037309f0e9c76c71c1d5
 
-## Actually executed
+## Executed
 
-- Installation of pinned new dependencies and successful production React/esbuild bundle compilation (1.1 MB JS; size warning remains, largely due to inherited password strength estimation).
-- Runtime dependency audit (npm audit --omit=dev --audit-level=moderate): zero known vulnerabilities reported at the time of the check. This is not an independent security assessment.
-- Node 24.24.0, isolated MongoDB 7.0.28: 34 tests passed, 0 failed, 0 skipped. All 26 prior tests passed. Eight new cases cover TOTP encryption and tamper rejection; setup, replay, expiration and bounded attempts; strong-policy precedence; concurrent backup-code consumption/rotation; recovery proof and factor preservation; passkey challenge expiry/origin boundary/malformed assertion handling; session list, scope, revocation and expiry.
-- Actual browser/client/server integration on localhost with an injected fake mail sender and Chromium CDP virtual WebAuthn authenticator: verified registration, TOTP setup QR and confirmation, backup code sign-in, passkey registration, passwordless and password-bound passkey sign-in, and rejection of replayed assertions. Desktop Security and Devices pages reviewed visually. Browser smoke testing also confirmed two independent sessions, bulk remote revocation, no horizontal overflow on the 390px mobile Security and Devices screens, and no uncaught page errors. Virtual user verification does not demonstrate actual biometric/PIN hardware behavior.
-- Original archive compared with v2.2 source inventory; no original tracked file removed. No .env, dist, node_modules, private data, test database or screenshots included.
+- Production React/esbuild bundle build succeeded with the previously installed pinned dependencies. Inherited ~1.1 MB JavaScript size warning remains.
+- Node v24.24.0: 10 non-MongoDB tests passed (5 new audit unit tests, 1 new real-HTTP router test with test doubles, 4 inherited hash tests). The new tests exercise rule behavior, redaction, retention windows and audit failure isolation using an in-memory test double.
+- Attempted both new MongoDB integration tests. Both stopped at fixture setup with MongoServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017. No MongoDB server or executable was available in the current workspace. The actual integration assertions have not executed; the complete prior integration suite was not rerun.
+- Chromium browser smoke test against a synthetic Activity API fixture: desktop and 390px mobile layouts, filtering, read/mark-all controls, no horizontal overflow or page errors. Both screenshots inspected. This verifies the built frontend against mock responses, not a live MongoDB-backed application.
+- No new npm dependencies added; no current vulnerability audit or independent security review was performed.
 
-## Still requires verification
+## Required before release acceptance
 
-- Real Gmail SMTP and delivery, real authenticator app scanning and physical platform/security-key compatibility.
-- Production HTTPS domain, broader browser/device and accessibility coverage, distributed deployment, load/concurrency testing beyond the included integration cases, backup restore rehearsal and independent security review.
-- Do not downgrade to an older server against a database containing v2.2 strong-factor enrollments: prior versions cannot enforce the new policy.
-- This is a local/staging development milestone, not a certified or independently audited production-ready product.
+- Start an isolated local MongoDB 7+ server and run npm test. Confirm both new integration tests and all 34 previous tests pass plus the 5 new unit tests and 1 HTTP-router test.
+- Test real SMTP/configuration, physical passkeys/authenticator hardware, existing account migration, mobile layouts and accessibility; review with a security professional before production use.
+- Verify actual MongoDB TTL/index creation and behavior, longer retention workload, concurrent traffic, database backup/restore, production HTTPS, and log outage behavior.
+
+This is a development build, not a regression-certified or production-ready release.
