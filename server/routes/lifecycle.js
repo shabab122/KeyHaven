@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import { timingSafeEqual } from 'node:crypto';
+import { hasMfa, recoveryHash, digestMatches, reauthenticate } from '../auth/factor-policy.js';
 import { z } from 'zod';
 import { body, HttpError } from '../http.js';
 import { event } from '../db/store.js';
 import { lookup, randomId } from '../auth/secrets.js';
-import { hashPassword, verifyPassword } from '../auth/hashes.js';
+import { hashPassword } from '../auth/hashes.js';
 import { checkPassword } from '../../shared/password.js';
 import { verifiedEmail } from '../auth/account-links.js';
 
@@ -28,29 +28,14 @@ const publicMessage =
 const stale = () =>
   new HttpError(409, 'Your account changed. Sign in or request a new link and try again.');
 
-export function lifecycleRoutes({ store, config, now, auth, limits, accountLinks: links }) {
+export function lifecycleRoutes(ctx) {
+  const { store, config, now, auth, limits, accountLinks: links } = ctx;
   const api = Router();
   const time = () => new Date(now());
   const validPassword = (password, email, name) => {
     const feedback = checkPassword(password, email, name);
     if (!feedback.valid) throw new HttpError(400, feedback.message);
   };
-  // Sensitive actions require password and a recent email-code sign-in when enabled.
-  async function reauthenticate(req, password) {
-    const { user, proof } = req.auth;
-    const guard = limits.byAccount('password', user.email);
-    await guard.check();
-    if (!(await verifyPassword(password, user.passwordHash))) {
-      await guard.fail();
-      throw new HttpError(401, 'Current password is incorrect.');
-    }
-    if (user.emailTwoFactor && (proof.method !== 'email-otp' || now() / 1000 - proof.iat > 300))
-      throw new HttpError(
-        403,
-        'Sign out and sign in with your email code again, then retry within five minutes.'
-      );
-    await guard.clear();
-  }
   async function revokePrevious(req, res, user) {
     await store.sessions.deleteMany({ userId: user._id, ver: { $lte: user.version } });
     await auth.revoke(req, res);
@@ -117,23 +102,36 @@ export function lifecycleRoutes({ store, config, now, auth, limits, accountLinks
   api.post('/password/reset/inspect', limits.byIp('link-inspect', 30), async (req, res) => {
     const { token: raw } = body(req, z.object({ token }).strict());
     const { user } = await resetUser(raw);
-    res.json({ email: user.email, recoveryKeyRequired: user.emailTwoFactor === true });
+    res.json({ email: user.email, recoveryKeyRequired: hasMfa(user) });
   });
   api.post('/password/reset', limits.byIp('password-reset', 10), async (req, res) => {
     const data = body(
       req,
-      z.object({ token, password: passwordField, recoveryKey: token.optional() }).strict()
+      z
+        .object({
+          token,
+          password: passwordField,
+          recoveryKey: z
+            .string()
+            .regex(/^(?:[\w-]{43}|[\w-]{22})$/)
+            .optional(),
+        })
+        .strict()
     );
     const { row, user } = await resetUser(data.token);
     await limits.consume('reset-attempt', user._id, 8, 900);
-    if (user.emailTwoFactor) {
+    let backupHash = null,
+      legacyKey = false;
+    if (hasMfa(user)) {
       const supplied = lookup(config, 'recovery-key', data.recoveryKey ?? '');
-      const saved = user.recoveryKeyHash;
-      if (
-        !/^[a-f0-9]{64}$/.test(saved ?? '') ||
-        !timingSafeEqual(Buffer.from(saved, 'hex'), Buffer.from(supplied, 'hex'))
-      )
-        throw new HttpError(403, 'A valid independent recovery key is required for this account.');
+      legacyKey = digestMatches(user.recoveryKeyHash, supplied);
+      const candidate = recoveryHash(config, data.recoveryKey ?? '');
+      if (user.recoveryCodeHashes?.includes(candidate)) backupHash = candidate;
+      if (!legacyKey && !backupHash)
+        throw new HttpError(
+          403,
+          'A valid independent recovery key or unused backup code is required for this account.'
+        );
     }
     validPassword(data.password, user.email, user.name);
     const passwordHash = await hashPassword(data.password, config.passwordAlgorithm);
@@ -142,12 +140,14 @@ export function lifecycleRoutes({ store, config, now, auth, limits, accountLinks
       {
         _id: user._id,
         version: user.version,
-        ...(user.emailTwoFactor ? { recoveryKeyHash: user.recoveryKeyHash } : {}),
+        ...(legacyKey ? { recoveryKeyHash: user.recoveryKeyHash } : {}),
+        ...(backupHash ? { recoveryCodeHashes: backupHash } : {}),
       },
       {
         $set: { passwordHash },
         $inc: { version: 1 },
         $unset: { recoveryKeyHash: '' },
+        ...(backupHash ? { $pull: { recoveryCodeHashes: backupHash } } : {}),
         $push: event('Password reset', now()),
       }
     );
@@ -181,7 +181,7 @@ export function lifecycleRoutes({ store, config, now, auth, limits, accountLinks
         z.object({ password: passwordField, newPassword: passwordField }).strict()
       );
       const user = req.auth.user;
-      await reauthenticate(req, data.password);
+      await reauthenticate(ctx, req, data.password);
       if (data.password === data.newPassword)
         throw new HttpError(400, 'Choose a different password.');
       validPassword(data.newPassword, user.email, user.name);
@@ -207,9 +207,8 @@ export function lifecycleRoutes({ store, config, now, auth, limits, accountLinks
     async (req, res) => {
       const { password } = body(req, passwordOnly);
       const user = req.auth.user;
-      if (!user.emailTwoFactor)
-        throw new HttpError(400, 'Enable email sign-in verification first.');
-      await reauthenticate(req, password);
+      if (!hasMfa(user)) throw new HttpError(400, 'Enable a sign-in verification method first.');
+      await reauthenticate(ctx, req, password);
       const raw = randomId();
       const result = await store.users.updateOne(
         { _id: user._id, version: user.version },
@@ -255,7 +254,7 @@ export function lifecycleRoutes({ store, config, now, auth, limits, accountLinks
     async (req, res) => {
       const data = body(req, z.object({ password: passwordField, email: emailField }).strict());
       const user = req.auth.user;
-      await reauthenticate(req, data.password);
+      await reauthenticate(ctx, req, data.password);
       if (!verifiedEmail(user))
         throw new HttpError(403, 'Verify your current email before changing it.');
       if (data.email === user.email) throw new HttpError(400, 'Choose a different email address.');

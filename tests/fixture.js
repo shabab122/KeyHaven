@@ -6,7 +6,7 @@ import { createApp } from '../server/app.js';
 import { readConfig } from '../server/config.js';
 
 // Only loopback and a fresh random test database; never reads your app's .env.
-export async function fixture(passwordAlgorithm = 'argon2id') {
+export async function fixture(passwordAlgorithm = 'argon2id', hostname = '127.0.0.1') {
   const port = Number(process.env.TEST_MONGO_PORT ?? 27017);
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error('Invalid TEST_MONGO_PORT');
@@ -43,6 +43,7 @@ export async function fixture(passwordAlgorithm = 'argon2id') {
     await once(server, 'listening');
     const config = readConfig({
       PORT: server.address().port,
+      ORIGIN: 'http://' + hostname + ':' + server.address().port,
       PASSWORD_ALGORITHM: passwordAlgorithm,
       APP_KEY: randomBytes(32).toString('hex'),
     });

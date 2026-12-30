@@ -7,6 +7,8 @@ const linkSubjects = {
   'link-change': 'Confirm your new Keyhaven email address',
 };
 const notices = {
+  'notice-factor':
+    'Your Keyhaven sign-in methods or backup codes were changed. Existing sessions were revoked.',
   'notice-password': 'Your Keyhaven password was changed. Existing sessions were revoked.',
   'notice-email': 'Your Keyhaven email address was changed. Existing sessions were revoked.',
   'notice-recovery': 'Your Keyhaven recovery key was replaced. Existing sessions were revoked.',

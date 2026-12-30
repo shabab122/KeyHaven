@@ -3,10 +3,14 @@ import { Mail, UserRound, ShieldCheck, KeyRound, ArrowLeft, LockKeyhole } from '
 import { Brand, Guide, Notice, Field, Password, Submit, useAction } from '../components/Common';
 import { api } from '../api';
 import { NewPassword } from '../components/NewPassword';
+import { AdvancedSignIn, PasskeySignInButton } from '../components/AdvancedSignIn';
 import { EmailCode } from '../components/EmailCode';
 
-function SignIn({ pending }) {
-  const [step, setStep] = useState(pending ? 'verify' : 'login');
+function SignIn({ pending, passkeyAvailable }) {
+  const [step, setStep] = useState(
+    pending?.kind === 'advanced' ? 'advanced' : pending ? 'verify' : 'login'
+  );
+  const [methods, setMethods] = useState(pending?.methods ?? []);
   const [resendAfter, setResendAfter] = useState(pending?.resendAfter ?? 60);
   const { busy, error, perform } = useAction();
   function submit(e) {
@@ -22,9 +26,23 @@ function SignIn({ pending }) {
       if (response.next === 'verify') {
         setResendAfter(response.resendAfter);
         setStep('verify');
+      } else if (response.next === 'advanced') {
+        setMethods(response.methods);
+        setStep('advanced');
       } else location.replace('/dashboard');
     });
   }
+  if (step === 'advanced')
+    return (
+      <AdvancedSignIn
+        methods={methods}
+        available={passkeyAvailable}
+        onCancel={async () => {
+          await api('logout', {});
+          setStep('login');
+        }}
+      />
+    );
   if (step === 'verify')
     return (
       <EmailCode
@@ -58,6 +76,12 @@ function SignIn({ pending }) {
         <Notice>{error}</Notice>
         <Submit busy={busy}>Sign in</Submit>
       </form>
+      {passkeyAvailable && (
+        <div className="passkey-separator">
+          <span>or</span>
+          <PasskeySignInButton available={passkeyAvailable} busy={busy} perform={perform} />
+        </div>
+      )}
       <p className="switch">
         New to Keyhaven? <a href="/register">Create an account</a>
       </p>
@@ -233,17 +257,17 @@ function CompleteLink({ purpose, token }) {
         {info.recoveryKeyRequired && (
           <>
             <Field
-              label="Independent recovery key"
+              label="Recovery key or backup code"
               name="recoveryKey"
               icon={KeyRound}
               autoComplete="off"
               spellCheck={false}
               maxLength={43}
-              minLength={43}
+              minLength={22}
             />
             <p className="small-note">
-              Required because email sign-in verification is enabled. Use the recovery key you saved
-              offline. Without it, this reset cannot proceed.
+              Required because sign-in verification is enabled. Use your saved independent recovery
+              key or an unused backup code. Keep another backup method for sign-in after resetting.
             </p>
           </>
         )}
@@ -259,7 +283,7 @@ function CompleteLink({ purpose, token }) {
   );
 }
 
-export function Access({ pending, link }) {
+export function Access({ pending, link, passkeyAvailable }) {
   const path = location.pathname;
   const register = path === '/register',
     reset = path === '/reset',
@@ -296,7 +320,7 @@ export function Access({ pending, link }) {
           ) : register || reset || forgot ? (
             <RequestLink purpose={register ? 'register' : 'reset'} />
           ) : (
-            <SignIn pending={pending} />
+            <SignIn pending={pending} passkeyAvailable={passkeyAvailable} />
           )}
         </div>
         <Guide />

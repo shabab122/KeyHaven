@@ -11,6 +11,9 @@ import { makeEmailOtp } from './auth/email-otp.js';
 import { emailRoutes } from './routes/email.js';
 import { makeAccountLinks } from './auth/account-links.js';
 import { lifecycleRoutes } from './routes/lifecycle.js';
+import { makeAdvancedChallenges } from './auth/advanced-challenges.js';
+import { advancedRoutes } from './routes/advanced.js';
+import { sessionsRoutes } from './routes/sessions.js';
 import { comparisonRoutes } from './routes/comparison.js';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -24,6 +27,7 @@ export async function createApp(
   const ctx = { config, store: await initStore(db), now, sendMail };
   ctx.auth = makeCredentials(ctx);
   ctx.limits = makeLimits(ctx);
+  ctx.advanced = makeAdvancedChallenges(ctx);
   ctx.otp = makeEmailOtp(ctx);
   ctx.accountLinks = makeAccountLinks(ctx);
 
@@ -51,20 +55,25 @@ export async function createApp(
   app.use(
     '/api',
     protectWrites(config.origin),
-    express.json({ limit: '8kb', strict: true }),
+    express.json({ limit: '32kb', strict: true }),
     await accountRoutes(ctx),
     lifecycleRoutes(ctx),
+    advancedRoutes(ctx),
+    sessionsRoutes(ctx),
     emailRoutes(ctx),
     comparisonRoutes(ctx),
     (req, res) => res.status(404).json({ message: 'Unknown API route.' })
   );
   app.use('/assets', express.static(root + 'assets', { index: false, fallthrough: false }));
   const shell = (req, res) => res.set('Cache-Control', 'no-store').sendFile(root + 'index.html');
-  app.get(['/dashboard', '/comparison', '/settings'], async (req, res) => {
-    res.set('Cache-Control', 'no-store');
-    if (!(await ctx.auth.identify(req))) return res.redirect(303, '/login');
-    shell(req, res);
-  });
+  app.get(
+    ['/dashboard', '/comparison', '/settings', '/security', '/sessions'],
+    async (req, res) => {
+      res.set('Cache-Control', 'no-store');
+      if (!(await ctx.auth.identify(req))) return res.redirect(303, '/login');
+      shell(req, res);
+    }
+  );
   app.get(['/', '/login', '/register', '/forgot', '/reset'], shell);
   app.use((req, res) => res.status(404).send('Page not found.'));
   app.use(handleError);

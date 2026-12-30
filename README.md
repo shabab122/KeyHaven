@@ -1,11 +1,20 @@
-# Keyhaven v2.1.0 — Account Lifecycle & Security Foundation
+# Keyhaven v2.2.0 — Advanced Authentication & Device Security
 
 A MERN (MongoDB, Express, React, Node.js) identity and account security project.
-This release is the first personal-development milestone after the course's v2.0.0; it preserves the existing session login, email sign-in verification and password hashing lab.
+This is the second personal-development milestone after the course's v2.0.0. It preserves v2.1's verified account lifecycle, email sign-in verification, session login and password hashing lab.
 
 **Release status:** local development/staging milestone. Not a claim of production security, certification or universal deployment readiness.
 
-## What's new
+## What's new in v2.2
+
+- Authenticator app (TOTP): local setup QR/manual key, confirmation, encrypted secret storage, expiry, rate limiting and atomic time-step replay protection. Works with standard authenticator apps.
+- WebAuthn passkeys: passwordless sign-in or a passkey after password verification. User verification is required. Manage up to eight registered credentials.
+- Eight one-time, high-entropy backup codes, generated when the first strong method is enrolled. Use a code with your password, or with a verified password-reset email link. Store codes offline; rotation replaces the whole set.
+- No email-code or password-only downgrade while a strong method is enabled. At least one strong method must remain; add another before removing your last one.
+- Devices & sessions: browser-reported device labels, current-session indicator, last activity, individual and bulk revocation. The server enforces 15-minute inactivity and 30-minute absolute expiry.
+- Responsive Security and Devices pages, improved sign-in choices and contextual dashboard status; additional authentication regression tests.
+
+## Preserved from v2.1
 
 - Email-first registration: request a link, prove inbox ownership, then choose name and password. No unverified new user record or attacker-chosen password is stored.
 - Forgot/reset password using single-use, 15-minute account links. Reset doesn't automatically sign you in.
@@ -39,18 +48,23 @@ This release is the first personal-development milestone after the course's v2.0
 
 4. Start MongoDB. On a private lab machine with installed MongoDB but no system service, the optional `bash scripts/mongo-local.sh` starts a loopback-only database; do not start a second process on port 27017.
 5. Run `npm run build`, then `npm start`, or use `bash run.sh` after configuring .env.
-6. Open exactly http://127.0.0.1:4000. Links use ORIGIN, so open emailed links **on the same laptop** for a loopback demo. A link opened on a different device would point to that device's loopback. Email change and legacy verification additionally require the original signed-in browser.
+6. Open exactly the configured ORIGIN (default http://127.0.0.1:4000). Links use ORIGIN, so open emailed links **on the same laptop** for a loopback demo. A link opened on a different device would point to that device's loopback. Email change and legacy verification additionally require the original signed-in browser.
 
-### Upgrade an existing v2.0 checkout (preserve history)
+### Upgrade an existing v2.1 checkout (preserve history)
 
-- Start a new branch (suggested: feature/v2.1-account-lifecycle) from the latest main.
-- Overlay this archive's _contents_ onto the repository root; don't overwrite the .git directory or copy the enclosing folder inside the repository.
-- No existing tracked source file is removed in 2.1. Review the diff. Commit, push, open a PR and merge once local smoke tests pass.
-- **Keep the existing private .env, stable APP_KEY and MongoDB URI** to preserve existing sessions/hash lookup compatibility. Back up .env and the database separately before the upgrade. No database deletion or destructive migration is needed. A new accountLinks collection and indexes are initialized automatically.
-- For a separate clean trial use an intentionally new dedicated DB name (e.g. keyhaven_v21_trial) and a private .env; do not point it at real data by accident.
-- Refresh dependency installation/build; restart the server. Browser shell/JS is not bundled in the ZIP: build locally. Existing unverified users can still log in, then verify from Settings. Legacy email-code-enabled users are treated as email-verified because enrollment required an email proof in v2.0.
-- Legacy users with no verified email cannot reset via email until they verify. Users with email sign-in verification enabled must generate the independent recovery key while they still have access. If they lose both password and key, no insecure recovery bypass exists.
-- Never share .env, APP_KEY, .data, node_modules, recovery keys, password, link secrets or cookies.
+- Start a new branch (suggested: feature/v2.2-advanced-authentication) from main after merging v2.1. Overlay this archive's contents onto the repository root; do not nest the enclosing folder or overwrite .git. Review the diff, test locally, then commit and open a PR.
+- Keep your private .env, APP_KEY and existing MONGODB_URI. Back up the database and .env separately first. No destructive migration is needed: new collections and indexes are initialized automatically. Existing account records and password hashes remain compatible.
+- Refresh dependencies (npm ci --include=dev), rebuild (npm run build), restart. ZIP contains source only, not prebuilt assets or dependencies.
+- **Do not roll back to v2.1 against a DB containing v2.2 strong-factor enrollments:** the old server cannot enforce the new factor policy. Roll forward with a fix instead. Restoring a pre-upgrade backup deliberately also discards newer security changes and account data.
+- Existing unverified users can still log in and verify their email in Settings before enrolling strong methods. Existing email-code-only users retain their previous factor and independent recovery key behavior until they choose a stronger method.
+- For a clean trial use a distinct private database name; never point a disposable test at live data.
+- Never commit .env, APP_KEY, database dumps, recovery keys/codes, TOTP secrets, authenticators' exports or cookies.
+
+### Local passkey setup (important)
+
+For passkeys, use a secure HTTPS domain in a real deployment, or the browser's trusted localhost context for local development. The existing 127.0.0.1 default still works for password/email/TOTP flows but passkeys are disabled there by this implementation.
+
+Before enrolling a passkey locally, change **only ORIGIN** in your private .env to `http://localhost:4000` (adjust the port as needed), restart, and open the matching address in the browser. Keep APP_KEY and MONGODB_URI unchanged. Cookies from the old hostname are not shared, so sign in again; earlier email links may point at the old origin. Passkeys are bound to their relying-party domain, so enroll new passkeys when moving from localhost to a real domain. The operating system or browser needs a supported authenticator and user verification (PIN, biometric or another supported mechanism). The server never receives your biometric data.
 
 ## User flow / smoke-test checklist
 
@@ -64,15 +78,30 @@ This release is the first personal-development milestone after the course's v2.0
 8. Run Compare hashes. It measures bcrypt, Argon2id and scrypt on a fixed public sample; no real user password is accepted. Results depend on your machine.
 9. Verify errors, expiration, wrong credentials, resend/cooldown and layout on narrow and wide screens.
 
+### v2.2 smoke-test checklist
+
+1. Use a verified test account; go to Security. Set up an authenticator with the current password (if email OTP was enabled, sign in with it within the past five minutes). Scan the QR or manually enter the secret into your authenticator app, then confirm the six-digit code. Save the eight backup codes shown once before leaving the page. Enrollment signs out older sessions.
+2. Sign in with password and a fresh authenticator code. A second use of a previously accepted time-step must fail; wait for the next code. Try one backup code in place of the OTP. It must be rejected on further uses.
+3. On localhost or HTTPS, sign in with a recent verified factor, add a named passkey, confirm via your device, then sign in again using the passwordless passkey button. Test password followed by a passkey as well. Remove a passkey only after another strong method is enrolled.
+4. Confirm email OTP is no longer offered as a fallback while strong methods exist. Use password reset with an inbox link and one backup code (or an existing independent recovery key). Confirm old sessions expire and the strong methods remain. Save backup codes offline; if you lose every strong method and backup credential, no insecure override is available.
+5. Sign in on two independent browsers or profiles. On Devices, confirm both sessions appear; revoke the other one and verify that browser can no longer use protected pages. Repeat with individual revocation. Sign out others leaves your current session active.
+6. Rotate backup codes with current password and a recent factor; keep the new set offline, discard the old set. Try an old code — it must fail. Check mobile layout.
+
+
+
 ## Security design and limits
 
 - Passwords are hashed with Argon2id by default, with supported bcrypt/scrypt legacy verification. All algorithms enforce the existing 15-character minimum and 72 UTF-8-byte ceiling for compatibility with bcrypt. Passwords/OTP/link tokens/recovery keys are never persisted in plaintext. Each account link and recovery key is a cryptographically random 32-byte secret, stored only as a keyed digest. Link tokens live in URL fragments, then client memory; the browser clears the fragment. Do not forward links or store them in logs/screenshots.
 - Registration and reset public requests return the same generic response irrespective of account existence; a bounded asynchronous in-process email queue avoids direct SMTP timing disclosure. A restart or SMTP outage can lose queued mail; the user must retry. There is no durable queue yet.
 - Links expire after 15 minutes; one active link per account/purpose (registration by address), one-minute cooldown, rate limits by IP and address/account, atomic consumption. Version binding invalidates reset/change links when credentials change. Database TTL cleanup is eventual; queries enforce expiry immediately.
-- Password changes, email changes and recovery-key generation require current password; when email sign-in verification is enabled, additionally require a recent email-OTP-authenticated session (five minutes). Email change also proves the new inbox and binds to the initiating session. Password reset does not remove email verification or the sign-in factor.
-- Recovery key is shown once. It is independent of email, one-use on reset, and invalidated by replacement. Store it separately from the email account. Losing both password and key blocks reset when email sign-in verification is enabled. Recovery codes, TOTP and passkeys belong to v2.2.
-- Existing security controls remain: protected sessions (30 minutes), keyed session ID digest, HttpOnly/SameSite=Strict cookies and Secure on HTTPS, JSON+Origin+custom-header request checks, Helmet CSP, Zod validation, account/IP limits, and bounded password work. Current version is still one server process, with no distributed email queue, independent security audit, admin console, full audit log or production load test.
-- Email sign-in verification is a limited second step, not phishing-resistant authentication. NIST SP 800-63B does not allow email as an out-of-band authentication authenticator in its assurance framework. Keep the current feature for compatibility; TOTP/passkeys will offer stronger choices in v2.2. Email confirmation and recovery links serve different purposes.
+- Password changes, email changes and recovery-key generation require current password; when a sign-in factor is enabled, additionally require a recent session verified with an accepted factor (five minutes). Strong enrollment, replacement, removal and code rotation apply the same step-up policy. Email change also proves the new inbox and binds to the initiating session. Password reset does not remove email verification or the sign-in factor.
+- Recovery key is shown once. It is independent of email, one-use on reset, and invalidated by replacement. Store it separately from the email account. Losing both password and key blocks reset when email sign-in verification is enabled. v2.2 backup codes are a separate mechanism; the legacy independent key remains valid for password recovery.
+- Existing security controls remain: protected sessions (15 minutes idle, 30 minutes maximum), keyed session ID digest, HttpOnly/SameSite=Strict cookies and Secure on HTTPS, JSON+Origin+custom-header request checks, Helmet CSP, Zod validation, account/IP limits, and bounded password work. Current version is still one server process, with no distributed email queue, independent security audit, admin console, full audit log or production load test.
+- Email sign-in verification is a limited second step, not phishing-resistant authentication. NIST SP 800-63B does not allow email as an out-of-band authentication authenticator in its assurance framework. Keep the current feature for compatibility; TOTP and passkeys now offer stronger choices. TOTP and backup codes can still be phished; WebAuthn passkeys are origin-bound. Email confirmation and recovery links serve different purposes.
+- TOTP uses HMAC-SHA1 per the standard, six digits and a 30-second period, accepts a one-step clock tolerance, and rejects previously accepted time-steps. The secret is encrypted with AES-256-GCM using a key derived from APP_KEY and user-bound authenticated data. Keep server time synchronized. Database compromise alone does not reveal plaintext TOTP secrets; compromise of both database and APP_KEY changes this threat model.
+- WebAuthn requires exact configured origin and relying-party ID, one-use server challenge, user presence and user verification. Only public credential material is stored. A passkey is associated with the account using the server-held credential and user handle. Session-bound enrollment and credential version checks prevent old challenges being used after security changes. Passkey support depends on browser/device; synced passkeys may be available on multiple devices.
+- Backup codes are random 128-bit values stored only as keyed digests; consumption is atomic. Codes are never emailed. The returned plaintext is displayed only after initial enrollment or rotation. Reauthentication requires the current password and a recent accepted factor where configured.
+- The session list shows up to 100 active sessions and browser-reported descriptors, not verified physical device identity or geographic location. Bulk revocation affects all other sessions.
 - Never deploy the unauthenticated local MongoDB to a public network. For deployment use authenticated private MongoDB, HTTPS, proper proxy settings, managed secrets, durable mail jobs, monitoring, backups and an independent security review.
 - SMTP acceptance is not inbox delivery. Gmail may delay, filter, throttle or reject messages. No genuine Gmail login was performed by the automated suite.
 
@@ -92,11 +121,17 @@ With a local MongoDB running, use `npm test`. Tests connect to loopback only and
 - server/db/store.js — collections and indexes.
 - client/src/pages/Access.jsx, Settings.jsx, Dashboard.jsx — account flow and dashboard.
 - client/src/components/NewPassword.jsx — reusable password-confirmation/strength UI.
-- tests/lifecycle.test.js — new lifecycle integration coverage.
+- server/routes/advanced.js — TOTP, recovery codes, passkey enrollment and sign-in.
+- server/routes/sessions.js — device/session list and revocation.
+- server/auth/totp.js, factor-policy.js, advanced-challenges.js — factor cryptography, policy and expiring challenges.
+- client/src/pages/Security.jsx, Sessions.jsx; client/src/components/AdvancedSignIn.jsx — advanced authentication UI.
+- tests/lifecycle.test.js and tests/advanced.test.js — lifecycle and advanced authentication integration coverage.
 - .env.example — public configuration template only.
 
 ## Reference standards
 
+- OWASP Multifactor Authentication: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+- SimpleWebAuthn: https://simplewebauthn.dev/docs/
 - OWASP Authentication: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
 - OWASP Forgot Password: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
 - OWASP Session Management: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html

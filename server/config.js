@@ -30,6 +30,10 @@ export function readConfig(env = process.env) {
     passwordAlgorithm,
     uri: env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/keyhaven_final',
     lookupKey: derive('lookup'), // Keep the original lookup derivation for existing sessions.
+    totpKey: derive('totp-encryption-v1'),
+    rpId: url.hostname,
+    passkeyAvailable: secure || url.hostname === 'localhost',
+    idleSeconds: 900,
     otpKey: derive('email-otp'), // Separate key for short email codes.
     sessionSeconds: 1800,
     challengeSeconds: 300,

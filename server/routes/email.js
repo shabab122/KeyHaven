@@ -1,13 +1,15 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { body, HttpError } from '../http.js';
+import { hasStrong } from '../auth/factor-policy.js';
 import { event } from '../db/store.js';
 
 const codeData = z.object({ code: z.string().regex(/^\d{6}$/) }).strict();
 export function emailRoutes({ store, now, auth, otp, limits }) {
   const api = Router();
   api.post('/email/enable', auth.required, limits.byIp('email-send', 10, 600), async (req, res) => {
-    if (req.auth.user.emailTwoFactor) throw new HttpError(409, 'Email verification is already on.');
+    if (req.auth.user.emailTwoFactor || hasStrong(req.auth.user))
+      throw new HttpError(409, 'Email verification is already on.');
     res.json(await otp.send(res, req.auth.user, 'enable', req.auth.proof._id));
   });
   api.post('/email/confirm', auth.required, limits.byIp('email-verify', 30), async (req, res) => {
@@ -24,8 +26,8 @@ export function emailRoutes({ store, now, auth, otp, limits }) {
     );
     if (!updated) throw new HttpError(401, 'Sign in again to continue.');
     // Enabling 2FA invalidates every older password-only session.
-    await store.sessions.deleteMany({ userId: user._id });
-    await auth.issue(res, updated, 'email-otp');
+    await store.sessions.deleteMany({ userId: user._id, ver: { $lte: user.version } });
+    await auth.issue(res, updated, 'email-otp', req);
     res.json({ message: 'Email verification is now on.' });
   });
   api.post(
@@ -47,7 +49,7 @@ export function emailRoutes({ store, now, auth, otp, limits }) {
       { $push: event('Signed in with password and email code', now()) }
     );
     if (!saved.matchedCount) throw new HttpError(401, 'Sign in again to continue.');
-    await auth.issue(res, user, 'email-otp');
+    await auth.issue(res, user, 'email-otp', req);
     res.json({ next: 'dashboard' });
   });
   return api;

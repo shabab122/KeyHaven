@@ -67,8 +67,14 @@ export function Dashboard({ initial }) {
               <ShieldCheck size={19} />
             </span>
             <div>
-              <p>Email sign-in code</p>
-              <strong>{account.twoFactor ? 'Enabled' : 'Not enabled'}</strong>
+              <p>Sign-in protection</p>
+              <strong>
+                {account.strongMfa
+                  ? 'Strong methods enabled'
+                  : account.twoFactor
+                    ? 'Email code'
+                    : 'Password only'}
+              </strong>
             </div>
           </div>
           <div className="summary-item">
@@ -76,15 +82,23 @@ export function Dashboard({ initial }) {
               <KeyRound size={19} />
             </span>
             <div>
-              <p>Recovery key</p>
-              <strong>{account.recoveryKeyConfigured ? 'Configured' : 'Not configured'}</strong>
+              <p>Recovery backup</p>
+              <strong>
+                {account.recoveryCodesRemaining
+                  ? account.recoveryCodesRemaining + ' backup codes'
+                  : account.recoveryKeyConfigured
+                    ? 'Key configured'
+                    : 'Not configured'}
+              </strong>
             </div>
           </div>
           <a className="secondary summary-action" href="/settings">
             <UserRound size={17} /> Account settings
           </a>
         </section>
-        {account.twoFactor && !account.recoveryKeyConfigured && <NoticeRecovery />}
+        {account.mfaEnabled &&
+          !account.recoveryKeyConfigured &&
+          !account.recoveryCodesRemaining && <NoticeRecovery />}
         <div className="dashboard-title">
           <h2>Account security</h2>
           <span className="status">Signed in</span>
@@ -93,19 +107,24 @@ export function Dashboard({ initial }) {
           <section className="card security-card">
             <div className="card-heading">
               <Mail size={22} />
-              <h3>Email sign-in verification</h3>
-              <span className={'tag' + (account.twoFactor ? ' on' : '')}>
-                {account.twoFactor ? 'On' : 'Off'}
+              <h3>Sign-in methods</h3>
+              <span className={'tag' + (account.mfaEnabled ? ' on' : '')}>
+                {account.strongMfa ? 'Advanced' : account.twoFactor ? 'Email' : 'Basic'}
               </span>
             </div>
             <p>
-              {account.twoFactor
-                ? 'Your password and a fresh email code are required at sign-in.'
-                : 'Add an email code after your password. Confirm your inbox to turn it on.'}
+              {account.strongMfa
+                ? 'Your account uses an authenticator or passkey. Email code fallback is disabled.'
+                : account.twoFactor
+                  ? 'Legacy email verification is on. Upgrade to an authenticator or passkey.'
+                  : 'Protect your account with authenticator codes and passkeys.'}
             </p>
-            {!account.twoFactor && (
+            <a className="secondary" href="/security">
+              Manage sign-in methods
+            </a>
+            {!account.mfaEnabled && (
               <button className="primary" onClick={() => setManage(true)}>
-                Set up email sign-in verification
+                Set up legacy email verification
               </button>
             )}
           </section>
@@ -121,7 +140,14 @@ export function Dashboard({ initial }) {
               </div>
               <div>
                 <dt>Verified with</dt>
-                <dd>{account.method === 'email-otp' ? 'Password + email code' : 'Password'}</dd>
+                <dd>
+                  {{
+                    'email-otp': 'Password + email code',
+                    totp: 'Password + authenticator',
+                    passkey: 'Verified passkey',
+                    'recovery-code': 'Password + backup code',
+                  }[account.method] ?? 'Password'}
+                </dd>
               </div>
               <div>
                 <dt>Password algorithm</dt>
@@ -132,6 +158,9 @@ export function Dashboard({ initial }) {
                 <dd>{date(account.expiresAt)}</dd>
               </div>
             </dl>
+            <a className="secondary dashboard-device-link" href="/sessions">
+              Manage devices
+            </a>
           </section>
         </div>
         <section className="card comparison-intro">
@@ -173,8 +202,8 @@ function NoticeRecovery() {
       <div>
         <strong>Set up your recovery key</strong>
         <p>
-          Save an independent key offline so you can reset your password without bypassing email
-          sign-in verification.
+          Save an independent recovery key or backup codes so you can recover your account without
+          bypassing verification.
         </p>
       </div>
       <a className="secondary" href="/settings#recovery">

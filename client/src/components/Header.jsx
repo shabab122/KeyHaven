@@ -22,6 +22,18 @@ export function Header() {
               Settings
             </a>
             <a
+              href="/security"
+              aria-current={location.pathname === '/security' ? 'page' : undefined}
+            >
+              Security
+            </a>
+            <a
+              href="/sessions"
+              aria-current={location.pathname === '/sessions' ? 'page' : undefined}
+            >
+              Devices
+            </a>
+            <a
               href="/comparison"
               aria-current={location.pathname === '/comparison' ? 'page' : undefined}
             >
