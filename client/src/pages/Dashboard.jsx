@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Mail, Laptop, ShieldCheck, CalendarDays } from 'lucide-react';
+import { Mail, Laptop, ShieldCheck, CalendarDays, KeyRound, UserRound } from 'lucide-react';
 import { api } from '../api';
 import { Guide } from '../components/Common';
 import { Header } from '../components/Header';
@@ -52,6 +52,39 @@ export function Dashboard({ initial }) {
             </div>
           </div>
         </section>
+        <section className="account-summary" aria-label="Account overview">
+          <div className="summary-item">
+            <span className="tile">
+              <Mail size={19} />
+            </span>
+            <div>
+              <p>Email ownership</p>
+              <strong>{account.emailVerified ? 'Verified' : 'Verification needed'}</strong>
+            </div>
+          </div>
+          <div className="summary-item">
+            <span className="tile">
+              <ShieldCheck size={19} />
+            </span>
+            <div>
+              <p>Email sign-in code</p>
+              <strong>{account.twoFactor ? 'Enabled' : 'Not enabled'}</strong>
+            </div>
+          </div>
+          <div className="summary-item">
+            <span className="tile">
+              <KeyRound size={19} />
+            </span>
+            <div>
+              <p>Recovery key</p>
+              <strong>{account.recoveryKeyConfigured ? 'Configured' : 'Not configured'}</strong>
+            </div>
+          </div>
+          <a className="secondary summary-action" href="/settings">
+            <UserRound size={17} /> Account settings
+          </a>
+        </section>
+        {account.twoFactor && !account.recoveryKeyConfigured && <NoticeRecovery />}
         <div className="dashboard-title">
           <h2>Account security</h2>
           <span className="status">Signed in</span>
@@ -60,7 +93,7 @@ export function Dashboard({ initial }) {
           <section className="card security-card">
             <div className="card-heading">
               <Mail size={22} />
-              <h3>Email verification</h3>
+              <h3>Email sign-in verification</h3>
               <span className={'tag' + (account.twoFactor ? ' on' : '')}>
                 {account.twoFactor ? 'On' : 'Off'}
               </span>
@@ -72,7 +105,7 @@ export function Dashboard({ initial }) {
             </p>
             {!account.twoFactor && (
               <button className="primary" onClick={() => setManage(true)}>
-                Set up email verification
+                Set up email sign-in verification
               </button>
             )}
           </section>
@@ -129,6 +162,24 @@ export function Dashboard({ initial }) {
       {manage && (
         <EnableEmail email={account.email} refresh={refresh} close={() => setManage(false)} />
       )}
+    </div>
+  );
+}
+
+function NoticeRecovery() {
+  return (
+    <div className="recovery-banner">
+      <KeyRound size={20} />
+      <div>
+        <strong>Set up your recovery key</strong>
+        <p>
+          Save an independent key offline so you can reset your password without bypassing email
+          sign-in verification.
+        </p>
+      </div>
+      <a className="secondary" href="/settings#recovery">
+        Set up key
+      </a>
     </div>
   );
 }

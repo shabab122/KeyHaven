@@ -9,8 +9,24 @@ export function Header() {
         <div className="container">
           <Brand />
           <nav className="header-actions" aria-label="Account navigation">
-            <a href="/dashboard">Dashboard</a>
-            <a href="/comparison">Compare hashes</a>
+            <a
+              href="/dashboard"
+              aria-current={location.pathname === '/dashboard' ? 'page' : undefined}
+            >
+              Dashboard
+            </a>
+            <a
+              href="/settings"
+              aria-current={location.pathname === '/settings' ? 'page' : undefined}
+            >
+              Settings
+            </a>
+            <a
+              href="/comparison"
+              aria-current={location.pathname === '/comparison' ? 'page' : undefined}
+            >
+              Compare hashes
+            </a>
             <Guide />
             <button
               className="secondary"

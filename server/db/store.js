@@ -3,15 +3,17 @@ export async function initStore(db) {
   const sessions = db.collection('sessions');
   const challenges = db.collection('emailChallenges');
   const limits = db.collection('limits');
+  const accountLinks = db.collection('accountLinks');
   await Promise.all([
     users.createIndex({ email: 1 }, { unique: true }),
     sessions.createIndex({ userId: 1 }),
     challenges.createIndex({ tokenHash: 1 }),
-    ...[sessions, challenges, limits].map((c) =>
+    accountLinks.createIndex({ tokenHash: 1 }, { unique: true, sparse: true }),
+    ...[sessions, challenges, limits, accountLinks].map((c) =>
       c.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
     ),
   ]);
-  return { users, sessions, challenges, limits };
+  return { users, sessions, challenges, limits, accountLinks };
 }
 
 export function event(label, time) {

@@ -1,200 +1,106 @@
-# Keyhaven final
+# Keyhaven v2.1.0 — Account Lifecycle & Security Foundation
 
-Built from the original `Keyhaven_MERN_Final.zip`, in a separate `keyhaven-final` directory.
-Stack: React, Express, Node.js, MongoDB. Local demo address: http://127.0.0.1:4000.
-Frontend/integration: Jubair. Backend/security: Shabab.
+A MERN (MongoDB, Express, React, Node.js) identity and account security project.
+This release is the first personal-development milestone after the course's v2.0.0; it preserves the existing session login, email sign-in verification and password hashing lab.
 
-## What changed
+**Release status:** local development/staging milestone. Not a claim of production security, certification or universal deployment readiness.
 
-- Email OTP enrollment and login using Nodemailer + Gmail SMTP. No authenticated session is issued until all required checks pass.
-- bcrypt cost 12, Argon2id and scrypt; `PASSWORD_ALGORITHM` selects NEW account hashes. Existing bcrypt hash strings still verify without conversion.
-- Protected comparison page measures the three algorithms on the machine running the server with a fixed public sample.
-- Retained registration, password strength meter, server sessions, lockout, dashboard, logout and request protection.
-- Removed the former app-code factor, QR enrollment, recovery codes, token login and password reset/change routes, UI, dependencies and old evidence/report files.
+## What's new
+
+- Email-first registration: request a link, prove inbox ownership, then choose name and password. No unverified new user record or attacker-chosen password is stored.
+- Forgot/reset password using single-use, 15-minute account links. Reset doesn't automatically sign you in.
+- Account settings: edit display name, verify legacy email, confirm a new email address in the initiating signed-in browser, change password.
+- An independent one-time recovery key for accounts with email sign-in verification on. Generate/rotate it with the current password and a recent email-code sign-in; save it offline. Password reset then requires BOTH the inbox link and that key.
+- Credential changes revoke old sessions and invalidate version-bound challenges. Security notification emails are best effort.
+- Responsive account dashboard, verified-email status, recovery reminders, settings navigation and consistent form/error states.
+- Additional API integration tests, including replay, expiry, legacy compatibility, recovery requirements and race conditions.
 
 ## Requirements
 
-- Linux, Node.js 24 LTS (minimum supported Node 22.14), npm, MongoDB Community Server 7.0 or later.
-- A private local computer and dummy account data. Do not expose this unauthenticated local database to a network.
-- Internet access to install npm packages and to deliver email. The bundled UI assets do not use external CDNs.
-- The login server and MongoDB run locally. SMTP goes to Gmail over TLS.
+- Linux, Node.js 24 LTS (minimum 22.14), npm, MongoDB Community Server 7.0+.
+- A running MongoDB instance on loopback for local testing.
+- An eligible Gmail account with an app password or a compatible configured SMTP server. New registration requires working email delivery. No OTP/link display or development bypass is provided.
+- Internet for npm installation and outbound SMTP.
 
-## Gmail app password
+### First-time local setup
 
-1. Open https://myaccount.google.com/security and turn on **2-Step Verification** for the sending Gmail account.
-2. Open https://myaccount.google.com/apppasswords, sign in if asked, and create an app password named **Keyhaven**.
-3. Copy the generated 16-character app password into `SMTP_PASS` in your PRIVATE local `.env`; use your Gmail address as `SMTP_USER`.
-4. Do not use your normal Google password. Remove display spaces from the app password. Never send credentials in chat, screenshots, commits or archives.
-5. If App passwords is unavailable, Google says some work/school accounts, security-key-only setups and Advanced Protection accounts may not offer it. Use an eligible personal Gmail account for this demo.
+1. Extract the archive into its own folder. Preserve the original course project.
+2. Run `npm ci --include=dev` and `npm run setup`. Setup creates a private .env with a random application key and never overwrites one.
+3. Configure these **in your private .env**, not in this README:
 
-Google can revoke app passwords after your Google password changes. Gmail may block a new sign-in or enforce sending quotas. Check Google account security alerts if SMTP authentication fails.
+   - SMTP_USER: your sender address; SMTP_PASS: app password.
+   - SMTP_HOST=smtp.gmail.com; SMTP_PORT=465 (TLS).
+   - MONGODB_URI=mongodb://127.0.0.1:27017/keyhaven_final
+   - ORIGIN=http://127.0.0.1:4000; PORT=4000
+   - PASSWORD_ALGORITHM=argon2id (recommended default; affects new/changed/reset passwords).
+   - Leave APP_KEY stable and private.
 
-Sources checked 29 December 2026:
+   Gmail app passwords are created after enabling 2-Step Verification at https://myaccount.google.com/security and https://myaccount.google.com/apppasswords. Never use the normal Gmail password or paste any secret into a commit, screenshot or chat.
 
-- https://support.google.com/accounts/answer/185833
-- https://nodemailer.com/usage/using-gmail/
-- https://nodemailer.com/smtp/
+4. Start MongoDB. On a private lab machine with installed MongoDB but no system service, the optional `bash scripts/mongo-local.sh` starts a loopback-only database; do not start a second process on port 27017.
+5. Run `npm run build`, then `npm start`, or use `bash run.sh` after configuring .env.
+6. Open exactly http://127.0.0.1:4000. Links use ORIGIN, so open emailed links **on the same laptop** for a loopback demo. A link opened on a different device would point to that device's loopback. Email change and legacy verification additionally require the original signed-in browser.
 
-## Exact Linux setup
+### Upgrade an existing v2.0 checkout (preserve history)
 
-Keep your existing project directory untouched. These commands assume the ZIP is in `~/Downloads` and that `~/Downloads/keyhaven-final` does not already exist. If it exists, extract the ZIP into another empty parent directory instead of overwriting it.
+- Start a new branch (suggested: feature/v2.1-account-lifecycle) from the latest main.
+- Overlay this archive's _contents_ onto the repository root; don't overwrite the .git directory or copy the enclosing folder inside the repository.
+- No existing tracked source file is removed in 2.1. Review the diff. Commit, push, open a PR and merge once local smoke tests pass.
+- **Keep the existing private .env, stable APP_KEY and MongoDB URI** to preserve existing sessions/hash lookup compatibility. Back up .env and the database separately before the upgrade. No database deletion or destructive migration is needed. A new accountLinks collection and indexes are initialized automatically.
+- For a separate clean trial use an intentionally new dedicated DB name (e.g. keyhaven_v21_trial) and a private .env; do not point it at real data by accident.
+- Refresh dependency installation/build; restart the server. Browser shell/JS is not bundled in the ZIP: build locally. Existing unverified users can still log in, then verify from Settings. Legacy email-code-enabled users are treated as email-verified because enrollment required an email proof in v2.0.
+- Legacy users with no verified email cannot reset via email until they verify. Users with email sign-in verification enabled must generate the independent recovery key while they still have access. If they lose both password and key, no insecure recovery bypass exists.
+- Never share .env, APP_KEY, .data, node_modules, recovery keys, password, link secrets or cookies.
 
-```bash
-cd ~/Downloads
-```
+## User flow / smoke-test checklist
 
-```bash
-unzip keyhaven-final.zip
-```
+1. Open Register, enter an inbox you control. Check the email, open the link, choose full name and passphrase; confirm it. Try reopening the same link after creating the account; it must fail.
+2. Sign in. Dashboard shows a verified address and current session. In Settings, edit the name and confirm the change persists.
+3. Change password from Settings (enter current password); confirm you're signed out, the old password fails and the new one works.
+4. Sign out; choose Forgot password, open the email link; set a new passphrase. Confirm no automatic sign-in and old sessions are invalid.
+5. From Settings, request a change to a second controlled email address. Open that link in the same signed-in browser and confirm; then sign in using the new email. Old email receives a best-effort security notice. The old address no longer signs in.
+6. Enable email sign-in verification from Dashboard. Confirm the code. Sign out and sign in again; a correct password alone must not open the protected dashboard.
+7. Within five minutes after the email-code sign-in, open Settings, generate an independent recovery key, and save it securely offline. This action signs you out. Reset with a new inbox link and key; the key is consumed, and future logins still require the email code. Generate a fresh backup key after reauthentication.
+8. Run Compare hashes. It measures bcrypt, Argon2id and scrypt on a fixed public sample; no real user password is accepted. Results depend on your machine.
+9. Verify errors, expiration, wrong credentials, resend/cooldown and layout on narrow and wide screens.
 
-```bash
-cd keyhaven-final
-```
+## Security design and limits
 
-Check Node; expect version 24.x or a supported 22.x version:
+- Passwords are hashed with Argon2id by default, with supported bcrypt/scrypt legacy verification. All algorithms enforce the existing 15-character minimum and 72 UTF-8-byte ceiling for compatibility with bcrypt. Passwords/OTP/link tokens/recovery keys are never persisted in plaintext. Each account link and recovery key is a cryptographically random 32-byte secret, stored only as a keyed digest. Link tokens live in URL fragments, then client memory; the browser clears the fragment. Do not forward links or store them in logs/screenshots.
+- Registration and reset public requests return the same generic response irrespective of account existence; a bounded asynchronous in-process email queue avoids direct SMTP timing disclosure. A restart or SMTP outage can lose queued mail; the user must retry. There is no durable queue yet.
+- Links expire after 15 minutes; one active link per account/purpose (registration by address), one-minute cooldown, rate limits by IP and address/account, atomic consumption. Version binding invalidates reset/change links when credentials change. Database TTL cleanup is eventual; queries enforce expiry immediately.
+- Password changes, email changes and recovery-key generation require current password; when email sign-in verification is enabled, additionally require a recent email-OTP-authenticated session (five minutes). Email change also proves the new inbox and binds to the initiating session. Password reset does not remove email verification or the sign-in factor.
+- Recovery key is shown once. It is independent of email, one-use on reset, and invalidated by replacement. Store it separately from the email account. Losing both password and key blocks reset when email sign-in verification is enabled. Recovery codes, TOTP and passkeys belong to v2.2.
+- Existing security controls remain: protected sessions (30 minutes), keyed session ID digest, HttpOnly/SameSite=Strict cookies and Secure on HTTPS, JSON+Origin+custom-header request checks, Helmet CSP, Zod validation, account/IP limits, and bounded password work. Current version is still one server process, with no distributed email queue, independent security audit, admin console, full audit log or production load test.
+- Email sign-in verification is a limited second step, not phishing-resistant authentication. NIST SP 800-63B does not allow email as an out-of-band authentication authenticator in its assurance framework. Keep the current feature for compatibility; TOTP/passkeys will offer stronger choices in v2.2. Email confirmation and recovery links serve different purposes.
+- Never deploy the unauthenticated local MongoDB to a public network. For deployment use authenticated private MongoDB, HTTPS, proper proxy settings, managed secrets, durable mail jobs, monitoring, backups and an independent security review.
+- SMTP acceptance is not inbox delivery. Gmail may delay, filter, throttle or reject messages. No genuine Gmail login was performed by the automated suite.
 
-```bash
-node --version
-```
+## Password lab
 
-Install the locked dependencies (including build tools):
+bcrypt cost 12; Argon2id m=19456 KiB/t=2/p=1; scrypt N=131072/r=8/p=1. Hash output includes random salt and parameters. Benchmarks warm each algorithm once and report the median of three hash and verify operations. Configured memory is not measured RAM consumption. Slower alone does not mean more secure. New or changed/reset passwords use PASSWORD_ALGORITHM; existing legacy hashes continue to verify without automatic migration in this release.
 
-```bash
-npm ci --include=dev
-```
+## Tests and validation
 
-Generate a fresh private application key. This never overwrites an existing `.env`:
-
-```bash
-npm run setup
-```
-
-Edit credentials locally:
-
-```bash
-nano .env
-```
-
-Leave the generated `APP_KEY` unchanged. Set `SMTP_USER` and `SMTP_PASS` locally. Keep `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `PASSWORD_ALGORITHM=argon2id`, and `MONGODB_URI=mongodb://127.0.0.1:27017/keyhaven_final` for the standard demo. In nano, save with Ctrl+O, Enter; exit with Ctrl+X.
-
-```bash
-chmod 600 .env
-```
-
-If MongoDB is installed as a system service, start it:
-
-```bash
-sudo systemctl start mongod
-```
-
-Check it; expect `active`:
-
-```bash
-systemctl is-active mongod
-```
-
-If it says `Unit mongod.service not found` but the `mongod` command is installed, open a second terminal in `keyhaven-final` and run the supplied local helper instead. Keep that terminal open. Do not run the helper if another MongoDB process already uses port 27017:
-
-```bash
-bash scripts/mongo-local.sh
-```
-
-If the helper says `Install MongoDB Community Server first`, use MongoDB's official guide for YOUR Ubuntu release: https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-ubuntu/ . Compass alone is not the database server.
-
-Build:
-
-```bash
-npm run build
-```
-
-Start:
-
-```bash
-npm start
-```
-
-Expect `Keyhaven at http://127.0.0.1:4000 | session | MongoDB connected`.
-Open exactly http://127.0.0.1:4000 in your browser. Do not switch to `localhost` while ORIGIN uses `127.0.0.1`.
-Stop the HTTP server with Ctrl+C. Later starts can use `bash run.sh`, which checks dependencies, builds and starts this same app. Restart the server after editing `.env`.
-
-## Verify the final version
-
-1. Register with an email inbox you can access and a strong, unique TEST passphrase (15+ characters, maximum 72 UTF-8 bytes).
-2. Sign in. Open **Set up email verification** → **Send confirmation code**.
-3. Check the inbox/spam folder and enter the six-digit code. The dashboard must change from Off to On only after confirmation.
-4. Sign out and sign in again. A correct password should take you to the email-code screen, with no dashboard access yet. Enter the new code; then the dashboard opens.
-5. Test a wrong code and the 60-second resend cooldown. A resend cancels the previous code. Code expiry is five minutes. Five wrong attempts lock OTP checks for five minutes.
-6. Open **Compare hashes** → **Run comparison**. Record the displayed date, runtime, settings and the three median hash/verify times for the final slides. Those are measurements from YOUR server/laptop. No laptop numbers are prefilled.
-7. If using Compass, connect to `mongodb://127.0.0.1:27017`, then open `keyhaven_final`. Collections are `users`, `sessions`, `emailChallenges`, `limits`. Never display your `.env` during the demo.
-
-Email is requested immediately, and the API waits for SMTP acceptance before reporting success. SMTP acceptance cannot guarantee inbox arrival time; Gmail, networking and spam filtering can delay mail. A delivery failure cannot bypass the second factor. No development bypass or code-display endpoint exists.
-
-## Automated tests
-
-With MongoDB running, open another terminal in the project directory:
-
-```bash
-npm test
-```
-
-Expect all tests to pass. The tests inject a fake mail sender; they NEVER contact Gmail and never read your `.env`. They create fresh random `kh_test_...` databases on loopback and remove only their own test databases. Your `keyhaven_final` database is untouched. For a MongoDB server on another local port, for example:
-
-```bash
-TEST_MONGO_PORT=27018 npm test
-```
-
-For a dependency check:
-
-```bash
-npm audit --omit=dev
-```
-
-See `VALIDATION.md` for what was actually run in the build environment and what still needs your laptop.
-
-## Hash settings and compatibility
-
-| Algorithm | Settings                              | Memory setting                                  | Encoded hash                                       |
-| --------- | ------------------------------------- | ----------------------------------------------- | -------------------------------------------------- |
-| bcrypt    | cost 12                               | No tunable memory cost                          | `$2b$12$...` (older `$2a$`/`$2b$` hashes accepted) |
-| Argon2id  | m=19456 KiB, t=2, p=1; 32-byte output | 19 MiB                                          | `$argon2id$v=19$m=19456,t=2,p=1$...`               |
-| scrypt    | N=131072, r=8, p=1; 32-byte output    | Approximately 128 MiB; Node API ceiling 160 MiB | `$scrypt$N=131072,r=8,p=1$<salt hex>$<hash hex>`   |
-
-These settings meet the current minimum guidance checked at https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html on 29 December 2026. OWASP prefers Argon2id for new applications, with scrypt as a fallback; bcrypt is included for the teacher's comparison and legacy compatibility. Cost 12 exceeds OWASP's bcrypt minimum of 10.
-
-Each password gets a cryptographically random salt: bcrypt generates its own; Argon2id and scrypt use 16 random bytes. Password hashes identify their algorithm and include the salt/settings. Verification dispatches from the stored prefix, not from `PASSWORD_ALGORITHM`. Changing that setting affects future registrations only; it does not convert existing users.
-
-bcrypt verification rehashes with the stored salt and uses `timingSafeEqual` on the encoded result. scrypt also uses `timingSafeEqual`. Argon2 uses its library's constant-time verification. This concerns digest comparison, not a guarantee that all HTTP requests take identical time. Different algorithms and account states can have different total latency.
-
-The app enforces the same 72-byte limit across all three algorithms to avoid silently truncating bcrypt inputs and to keep comparison conditions consistent. Argon2id/scrypt themselves can accept longer passwords. Old bcrypt users stored by the original project can still sign in when their original `users` records are present. This copy defaults to a NEW `keyhaven_final` database; it does not copy, erase or automatically migrate your old database or old factor enrollment. Do not point it at an old factor-enabled production database as a migration shortcut.
-
-The fixed comparison sample is public and never submitted by the user. One unmeasured hash/verification pair warms up each algorithm; three subsequent pairs produce the displayed medians using `performance.now()`. Each hash has a fresh salt; its verification uses that same hash. Output shows the final sample hash, including salt and parameters. Results stay in the HTTP response/browser memory only. Memory settings are not measured RAM usage. Slower alone does not mean more secure; design, memory hardness, parameters, password strength and load matter.
-
-## Security rules and practical limits
-
-- The six-digit OTP uses `crypto.randomInt`, including leading zeros. MongoDB holds only its HMAC-SHA256 digest, bound to the account, purpose and challenge generation. `APP_KEY` derives separate lookup and OTP keys. Keep it stable and private; changing it invalidates existing sessions/challenges and restarts the keyed rate-limit namespace.
-- One challenge per account/purpose; resend atomically replaces it. Five minutes validity, five wrong tries per code, plus an account-level five-failure/five-minute OTP lockout across replacement codes. A 60-second send cooldown and ten send attempts/account/hour reduce email abuse. Cooldown-rejected requests count toward that hourly cap.
-- MongoDB atomically reserves attempts and consumes codes. A used code has its digest removed. TTL indexes eventually clean up records, but application queries enforce expiry immediately.
-- OTP enrollment is tied to the current authenticated session. Confirmation changes the user's session version, revokes older sessions and issues a new session.
-- Login sessions last 30 minutes. Only a keyed digest of the random session ID is stored server-side. The browser cookie is HttpOnly, SameSite=Strict and Secure on HTTPS. On local HTTP, Secure is intentionally off so the browser can use the cookie.
-- State-changing requests require the exact Origin, a custom request header and JSON; cross-site requests are rejected. Helmet supplies CSP and other headers. Request JSON has an 8 KiB limit. User data is rendered as React text, not HTML.
-- Password failures: five within ten minutes cause five minutes of lockout from the fifth failure. IP limits: register 6/minute, login 15/minute, OTP enable/resend 10/ten minutes, OTP verification 30/minute. MongoDB persists the counters. A lockout can also be abused to temporarily deny a legitimate user access.
-- Comparison: authenticated, fixed sample, 2 requests/minute/account and IP, one active comparison per process. All password hash/verify work shares a two-operation cap to bound resource use. This minimal app assumes one Node server process; it is not a multi-server production deployment.
-- Email OTP depends on inbox security and internet delivery. It can be phished and is weaker than an independently protected authenticator app in some threat models. If the inbox and this app share a compromised password, the two checks may not be independent. There is deliberately no fallback/recovery flow: losing inbox access can lock you out.
-- No raw password, OTP, session cookie or SMTP credential is logged. The real OTP necessarily exists briefly in server memory and in the delivered email, but is not persisted as plaintext by this app.
-- The new archive contains no `.env`, database contents, user credentials, bundled dependencies or old screenshots/reports. Keep backups of private `.env` and MongoDB separately. Use HTTPS and authenticated, private MongoDB before considering any real deployment; this deliverable is a local course demo.
+With a local MongoDB running, use `npm test`. Tests connect to loopback only and create isolated random kh_test_ databases, each removed after its test. They inject a fake mail sender and never read your real .env. Use `TEST_MONGO_PORT=27019 npm test` if testing a separate local instance on port 27019. See VALIDATION.md for actual checks and limitations.
 
 ## File map
 
-- `server/index.js`, `config.js`, `app.js`, `http.js`: startup, environment, middleware, request/error handling.
-- `server/db/store.js`: collections, indexes and small activity records.
-- `server/auth/hashes.js`, `secrets.js`, `credentials.js`, `limits.js`, `mail.js`, `email-otp.js`: password hashing, random IDs, sessions, limits, SMTP and code lifecycle.
-- `server/routes/account.js`, `email.js`, `comparison.js`: the three feature areas.
-- `shared/password.js`: password policy shared by browser/server; the API always rechecks it.
-- `client/src/main.jsx`, `api.js`, `style.css`: page selection, same-origin requests, styles.
-- `client/src/components/`: small form, OTP, header and strength-meter components.
-- `client/src/pages/`: registration/login, dashboard, enrollment and comparison.
-- `scripts/`: safe first-time environment setup, asset build and optional local MongoDB start.
-- `tests/`: isolated integration tests with fake mail, plus password algorithm tests.
-- `client/index.html`, `client/public/mark.svg`, `run.sh`, package files and dotfiles: app shell, icon, launcher, locked dependencies and tooling.
+- server/routes/lifecycle.js — registration, password recovery, profile, email change and recovery key endpoints.
+- server/auth/account-links.js — token lifecycle, version/session binding, bounded public email queue.
+- server/routes/account.js, email.js, comparison.js — existing login/OTP/lab routes.
+- server/db/store.js — collections and indexes.
+- client/src/pages/Access.jsx, Settings.jsx, Dashboard.jsx — account flow and dashboard.
+- client/src/components/NewPassword.jsx — reusable password-confirmation/strength UI.
+- tests/lifecycle.test.js — new lifecycle integration coverage.
+- .env.example — public configuration template only.
 
-The detailed offline Bangla walkthrough, final slides and short report are the next step after you confirm the project runs and collect the laptop comparison measurements.
+## Reference standards
+
+- OWASP Authentication: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
+- OWASP Forgot Password: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
+- OWASP Session Management: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+- OWASP Password Storage: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+- NIST SP 800-63B: https://pages.nist.gov/800-63-4/sp800-63b.html
+
+This release is a development milestone rather than an independently certified product.

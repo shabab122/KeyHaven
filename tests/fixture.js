@@ -99,8 +99,15 @@ export async function registered(t, algorithm) {
   const f = await fixture(algorithm);
   t.after(f.close);
   const c = browserClient(f.origin);
-  const result = await c.post('/api/register', dummy);
-  if (result.status !== 200) throw new Error('Test registration failed: ' + result.status);
+  const result = await c.post('/api/register', { email: dummy.email });
+  if (result.status !== 202) throw new Error('Test registration request failed: ' + result.status);
+  const { token } = await waitLink(f.mail, 'register');
+  const complete = await c.post('/api/register/complete', {
+    token,
+    name: dummy.name,
+    password: dummy.password,
+  });
+  if (complete.status !== 201) throw new Error('Test registration failed: ' + complete.status);
   return { ...f, c };
 }
 export async function enabled(t) {
@@ -111,4 +118,16 @@ export async function enabled(t) {
   if (result.status !== 200) throw new Error('Test enrollment failed: ' + result.status);
   await f.c.post('/api/logout');
   return f;
+}
+
+export async function waitLink(mail, purpose, start = 0) {
+  for (let i = 0; i < 200; i++) {
+    const message = mail.sent.slice(start).find((m) => m.purpose === 'link-' + purpose);
+    if (message) {
+      const url = new URL(message.url);
+      return { token: new URLSearchParams(url.hash.slice(1)).get('token'), url: message.url };
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error('Test email link not delivered to fake sender: ' + purpose);
 }
