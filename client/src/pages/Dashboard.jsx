@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Mail, Laptop, ShieldCheck, CalendarDays, KeyRound, UserRound, Bell } from 'lucide-react';
 import { api } from '../api';
-import { Guide } from '../components/Common';
 import { Header } from '../components/Header';
+import { AccountContext } from '../account-context';
 import { EnableEmail } from './EnableEmail';
 
 const date = (value) => new Date(value).toLocaleString();
@@ -19,27 +19,27 @@ export function Dashboard({ initial }) {
   }, []);
   useEffect(() => {
     document.title = 'Account security · Keyhaven';
-    const timeout = setTimeout(
-      () => location.replace('/login'),
-      Math.max(0, Date.parse(account.expiresAt) - Date.now() + 500)
-    );
     const onVisible = () => {
       if (document.visibilityState === 'visible') refresh().catch(() => location.reload());
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
-      clearTimeout(timeout);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [account.expiresAt, refresh]);
   return (
     <div className="home">
-      <Header />
-      <main className="container dashboard">
+      <AccountContext.Provider value={account}>
+        <Header />
+      </AccountContext.Provider>
+      <main id="main-content" tabIndex={-1} className="container dashboard">
         <section className="banner">
           <div>
             <div className="eyebrow">Your account</div>
             <h1>{account.name}</h1>
+            <p className="banner-description">
+              Manage your identity, protection and active devices.
+            </p>
             <div className="contact">
               <span>
                 <Mail size={15} />
@@ -208,8 +208,11 @@ export function Dashboard({ initial }) {
             <ShieldCheck size={20} />
             <h3>Recent activity</h3>
           </div>
+          {(!account.events || account.events.length === 0) && (
+            <p className="empty-copy">No recent activity yet.</p>
+          )}
           <ul>
-            {account.events.map((item, i) => (
+            {(account.events ?? []).map((item, i) => (
               <li key={item.at + i}>
                 <span>{item.label}</span>
                 <time dateTime={item.at}>{date(item.at)}</time>
@@ -220,9 +223,6 @@ export function Dashboard({ initial }) {
             View activity &amp; alerts
           </a>
         </section>
-        <div className="small-guide">
-          <Guide />
-        </div>
       </main>
       {manage && (
         <EnableEmail email={account.email} refresh={refresh} close={() => setManage(false)} />

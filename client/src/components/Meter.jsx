@@ -15,7 +15,7 @@ export function Meter({ result }) {
       : Math.min(2, 1 + Math.floor(result.count / 9));
   return (
     <div className="meter" id="strength" role="status">
-      <div className={'bars level' + level}>
+      <div className={'bars level' + level} aria-hidden="true">
         {[1, 2, 3, 4].map((i) => (
           <i key={i} className={i <= level ? 'filled' : ''} />
         ))}

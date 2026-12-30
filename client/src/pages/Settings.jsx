@@ -270,7 +270,7 @@ export function Settings({ account, link }) {
   return (
     <div className="home">
       <Header />
-      <main className="container dashboard settings-page">
+      <main id="main-content" tabIndex={-1} className="container dashboard settings-page">
         <div className="page-title">
           <h1>Account settings</h1>
           <p>Manage your identity, sign-in credentials and account recovery.</p>

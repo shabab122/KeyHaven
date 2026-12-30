@@ -12,7 +12,7 @@ export function Comparison() {
   return (
     <div className="home">
       <Header />
-      <main className="container dashboard comparison-page">
+      <main id="main-content" tabIndex={-1} className="container dashboard comparison-page">
         <h1>Password hashing comparison</h1>
         <p>
           Uses a fixed public sample: <code>Keyhaven demo only: lilac river comet 927</code>.
@@ -49,7 +49,12 @@ export function Comparison() {
               Measured {new Date(result.measuredAt).toLocaleString()} · Node {result.runtime} ·{' '}
               {result.platform}. These results belong to the machine running the server.
             </Notice>
-            <div className="table-scroll">
+            <div
+              className="table-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Hashing benchmark results"
+            >
               <table>
                 <caption>Measured median time in milliseconds; fresh salt for each hash</caption>
                 <thead>
@@ -76,7 +81,7 @@ export function Comparison() {
             </div>
             {result.rows.map((row) => (
               <section className="card hash-output" key={row.algorithm}>
-                <h3>{row.algorithm} · sample hash output</h3>
+                <h2>{row.algorithm} · sample hash output</h2>
                 <pre>{row.output}</pre>
               </section>
             ))}

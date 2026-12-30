@@ -51,7 +51,7 @@ export function AdvancedSignIn({ methods, available, onCancel }) {
       <p className="subtitle">
         Your password has been verified. Complete one of your enrolled sign-in methods to continue.
       </p>
-      <div className="factor-tabs" aria-label="Verification method">
+      <div className="factor-tabs" role="group" aria-label="Verification method">
         {selectable.map((m) => {
           const Icon = modes[m].icon;
           return (

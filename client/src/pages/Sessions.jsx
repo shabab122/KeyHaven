@@ -39,7 +39,7 @@ export function Sessions() {
   return (
     <div className="home">
       <Header />
-      <main className="container dashboard sessions-page">
+      <main id="main-content" tabIndex={-1} className="container dashboard sessions-page">
         <div className="page-title">
           <h1>Devices & sessions</h1>
           <p>Review active sign-ins and end sessions you no longer recognize.</p>
@@ -49,7 +49,10 @@ export function Sessions() {
             <Laptop size={32} />
           </div>
           <div>
-            <h2>{data ? data.sessions.length : '—'} active {data?.sessions.length === 1 ? 'session' : 'sessions'}</h2>
+            <h2>
+              {data ? data.sessions.length : '—'} active{' '}
+              {data?.sessions.length === 1 ? 'session' : 'sessions'}
+            </h2>
             <p>
               Browser-reported devices. A session expires after 15 minutes of inactivity or 30
               minutes in total.

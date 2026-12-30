@@ -86,10 +86,6 @@ export function Admin({ account }) {
     document.title = 'Administration · Keyhaven';
     if (!account.staffAccess) return location.replace('/dashboard');
     refresh(section);
-    const expires = Date.parse(account.expiresAt);
-    const timeout = Number.isFinite(expires)
-      ? setTimeout(() => location.replace('/login'), Math.max(0, expires - Date.now() + 500))
-      : null;
     const visible = () => {
       if (document.visibilityState === 'visible') {
         staffRead('admin/overview')
@@ -99,7 +95,6 @@ export function Admin({ account }) {
     };
     document.addEventListener('visibilitychange', visible);
     return () => {
-      if (timeout !== null) clearTimeout(timeout);
       document.removeEventListener('visibilitychange', visible);
     };
   }, []);
@@ -142,7 +137,7 @@ export function Admin({ account }) {
   return (
     <div className="home">
       <Header />
-      <main className="container dashboard admin-page">
+      <main id="main-content" tabIndex={-1} className="container dashboard admin-page">
         <div className="page-title admin-title">
           <div>
             <h1>Administration</h1>
