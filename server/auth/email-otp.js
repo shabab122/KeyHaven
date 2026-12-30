@@ -1,5 +1,6 @@
 import { randomInt, createHmac, timingSafeEqual } from 'node:crypto';
 import { lookup, randomId } from './secrets.js';
+import { isSuspended } from './rbac.js';
 import { hasStrong } from './factor-policy.js';
 import { HttpError } from '../http.js';
 
@@ -82,6 +83,7 @@ export function makeEmailOtp({ store, config, now, auth, limits, sendMail, audit
     const user = await store.users.findOne({ _id: row.userId, version: row.version });
     if (
       !user ||
+      isSuspended(user) ||
       (purpose === 'login' && (!user.emailTwoFactor || hasStrong(user))) ||
       (purpose === 'enable' && (user.emailTwoFactor || hasStrong(user)))
     )

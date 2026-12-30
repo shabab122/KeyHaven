@@ -6,6 +6,7 @@ import { event } from '../db/store.js';
 import { lookup, randomId } from '../auth/secrets.js';
 import { hashPassword } from '../auth/hashes.js';
 import { checkPassword } from '../../shared/password.js';
+import { isSuspended } from '../auth/rbac.js';
 import { verifiedEmail } from '../auth/account-links.js';
 
 export const emailField = z.string().trim().max(254).toLowerCase().email();
@@ -69,6 +70,7 @@ export function lifecycleRoutes(ctx) {
         name: data.name,
         passwordHash,
         version: 1,
+        role: 'user',
         createdAt: time(),
         emailVerifiedAt: time(),
         emailTwoFactor: false,
@@ -87,7 +89,8 @@ export function lifecycleRoutes(ctx) {
     await limits.consume('reset-link', email, 5, 3600);
     links.enqueue(async () => {
       const user = await store.users.findOne({ email });
-      if (verifiedEmail(user)) await links.issue({ purpose: 'reset', email, user });
+      if (verifiedEmail(user) && !isSuspended(user))
+        await links.issue({ purpose: 'reset', email, user });
     });
     res.status(202).json({ message: publicMessage });
   });
@@ -98,7 +101,7 @@ export function lifecycleRoutes(ctx) {
       version: row.version,
       email: row.email,
     });
-    if (!user || !verifiedEmail(user)) throw stale();
+    if (!user || isSuspended(user) || !verifiedEmail(user)) throw stale();
     return { row, user };
   }
   api.post('/password/reset/inspect', limits.byIp('link-inspect', 30), async (req, res) => {

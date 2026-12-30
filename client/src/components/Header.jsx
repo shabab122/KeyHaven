@@ -1,7 +1,10 @@
+import { useContext } from 'react';
+import { AccountContext } from '../account-context';
 import { api } from '../api';
 import { Brand, Guide, Notice, useAction } from './Common';
 
 export function Header() {
+  const account = useContext(AccountContext);
   const { busy, error, perform } = useAction();
   return (
     <>
@@ -45,6 +48,11 @@ export function Header() {
             >
               Compare hashes
             </a>
+            {account?.staffAccess && (
+              <a href="/admin" aria-current={location.pathname === '/admin' ? 'page' : undefined}>
+                Admin
+              </a>
+            )}
             <Guide />
             <button
               className="secondary"

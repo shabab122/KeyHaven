@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.4.0 — Administration and role-based access control
+
+- Add user, auditor and admin roles evaluated server-side, strong staff-session access, and recent strong sign-in plus password confirmation for mutations.
+- Add protected Administration console; overview counts, administrative action log, admin-only directory search and filters, pagination and action confirmation.
+- Add user/auditor role changes, suspension/restoration and session invalidation with optimistic account-version checks.
+- Add trusted local operator grant/revoke CLI; no HTTP route for admin provisioning and no web changes to administrator accounts.
+- Add central 90-day administrative event history and target-owned high-severity alerts. Persist latest action with the account change.
+- Enforce suspension on login, session validation/issuance, pending MFA and password recovery. Preserve previous password, passkey, TOTP, recovery and activity features.
+- Add role policy, action service, HTTP authorization, credential suspension and MongoDB integration tests. See VALIDATION.md.
+
 ## 2.3.0 — Security intelligence, audit logs & alerts
 
 - Add account-owned, time-limited audit history, with allowlisted event metadata, compound indexes, authenticated cursor pagination and alert acknowledgement.

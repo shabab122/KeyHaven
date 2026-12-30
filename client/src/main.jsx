@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/dm-sans';
 import './style.css';
+import { Admin } from './pages/Admin';
+import { AccountContext } from './account-context';
 import { Access } from './pages/Access';
 import { Dashboard } from './pages/Dashboard';
 import { Settings } from './pages/Settings';
@@ -30,25 +32,35 @@ window.addEventListener('hashchange', () => {
 async function start() {
   try {
     if (
-      ['/dashboard', '/comparison', '/settings', '/security', '/sessions', '/activity'].includes(
-        location.pathname
-      )
+      [
+        '/dashboard',
+        '/comparison',
+        '/settings',
+        '/security',
+        '/sessions',
+        '/activity',
+        '/admin',
+      ].includes(location.pathname)
     ) {
       const account = await api('me');
       root.render(
-        location.pathname === '/comparison' ? (
-          <Comparison />
-        ) : location.pathname === '/settings' ? (
-          <Settings account={account} link={link} />
-        ) : location.pathname === '/security' ? (
-          <Security account={account} />
-        ) : location.pathname === '/sessions' ? (
-          <Sessions />
-        ) : location.pathname === '/activity' ? (
-          <Activity />
-        ) : (
-          <Dashboard initial={account} />
-        )
+        <AccountContext.Provider value={account}>
+          {location.pathname === '/comparison' ? (
+            <Comparison />
+          ) : location.pathname === '/settings' ? (
+            <Settings account={account} link={link} />
+          ) : location.pathname === '/security' ? (
+            <Security account={account} />
+          ) : location.pathname === '/sessions' ? (
+            <Sessions />
+          ) : location.pathname === '/activity' ? (
+            <Activity />
+          ) : location.pathname === '/admin' ? (
+            <Admin account={account} />
+          ) : (
+            <Dashboard initial={account} />
+          )}
+        </AccountContext.Provider>
       );
     } else {
       const info = await api('config');

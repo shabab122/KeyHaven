@@ -1,20 +1,19 @@
-# Validation — Keyhaven 2.3.0
+# Validation — Keyhaven 2.4.0
 
-Date: 30 December 2026. Source: immutable supplied Keyhaven_v2.2.0.zip.
-Source SHA-256: 6627ae19857470263b6c3f8b7f1bcf08de3bb12f935f037309f0e9c76c71c1d5
+Date: 31 December 2026. Source: verified existing Keyhaven_v2.3.0.zip (user confirmed the previous release worked locally).
+Source SHA-256: 7ac3a9cbe521671ad4f0f304c73f163c40b8557b77cf37e1bcb3d07331fc463d
 
-## Executed
+## Actually executed
 
-- Production React/esbuild bundle build succeeded with the previously installed pinned dependencies. Inherited ~1.1 MB JavaScript size warning remains.
-- Node v24.24.0: 10 non-MongoDB tests passed (5 new audit unit tests, 1 new real-HTTP router test with test doubles, 4 inherited hash tests). The new tests exercise rule behavior, redaction, retention windows and audit failure isolation using an in-memory test double.
-- Attempted both new MongoDB integration tests. Both stopped at fixture setup with MongoServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017. No MongoDB server or executable was available in the current workspace. The actual integration assertions have not executed; the complete prior integration suite was not rerun.
-- Chromium browser smoke test against a synthetic Activity API fixture: desktop and 390px mobile layouts, filtering, read/mark-all controls, no horizontal overflow or page errors. Both screenshots inspected. This verifies the built frontend against mock responses, not a live MongoDB-backed application.
-- No new npm dependencies added; no current vulnerability audit or independent security review was performed.
+- Production React/esbuild bundle build succeeded with previously installed pinned dependencies. Inherited ~1.1 MB JavaScript size warning remains. No new npm dependencies.
+- Node v24.24.0: 20 non-MongoDB tests passed (9 new V2.4 tests: six policy/action/projection tests, one real-HTTP admin-router test using test doubles, two authentication/suspension tests; 11 existing tests including V2.3 audit tests, HTTP activity router, password hashing and TOTP encryption).
+- New test coverage: default/unknown roles; strong, weak, backup, suspended and stale staff sessions; auditor read-only permissions; strict admin request schema and origin protection; protected admin targets; role promotion eligibility; optimistic versions; session/challenge invalidation behavior; CLI service grant/revoke; sanitized views; central log outage boundary.
+- Chromium built-frontend smoke against a synthetic API fixture: desktop and 390px mobile layouts, user search, password error/confirmation modal, suspend/restore, role change, administration log and read-only auditor presentation. All screenshots visually inspected; no horizontal mobile overflow or uncaught page errors. Does not demonstrate real MongoDB-backed browser integration.
+- Attempted both new live-MongoDB integration tests. Both stopped during fixture setup with MongoServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017. MongoDB is not installed/running in this workspace. Their live database assertions and the rest of the inherited integration suite were not executed.
+- No new vulnerability audit or independent security assessment.
 
 ## Required before release acceptance
 
-- Start an isolated local MongoDB 7+ server and run npm test. Confirm both new integration tests and all 34 previous tests pass plus the 5 new unit tests and 1 HTTP-router test.
-- Test real SMTP/configuration, physical passkeys/authenticator hardware, existing account migration, mobile layouts and accessibility; review with a security professional before production use.
-- Verify actual MongoDB TTL/index creation and behavior, longer retention workload, concurrent traffic, database backup/restore, production HTTPS, and log outage behavior.
+Run npm test against an isolated local MongoDB 7+ server. Verify real user registration, first operator provisioning, role transitions, MFA/passkey sign-in, session revocation, suspension/restoration, expired admin mutations, administrative events and previous authentication features. Confirm actual MongoDB indexes and central TTL behavior. Perform broader accessibility and concurrency/load testing, production deployment hardening and independent security review before a public deployment.
 
-This is a development build, not a regression-certified or production-ready release.
+This is a development build. The actual MongoDB-backed admin workflows need local confirmation; the browser smoke used mock responses.

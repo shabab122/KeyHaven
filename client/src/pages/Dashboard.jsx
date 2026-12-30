@@ -114,6 +114,24 @@ export function Dashboard({ initial }) {
             </a>
           </section>
         )}
+        {['admin', 'auditor'].includes(account.role) && (
+          <section className="recovery-banner">
+            <ShieldCheck size={20} />
+            <div>
+              <strong>{account.role === 'admin' ? 'Administrator' : 'Auditor'} account</strong>
+              <p>
+                {account.staffAccess
+                  ? 'Open the administration console.'
+                  : 'Sign in with an authenticator or passkey to enter the administration console. Backup-code sessions cannot access staff features.'}
+              </p>
+            </div>
+            {account.staffAccess && (
+              <a className="secondary" href="/admin">
+                Open administration
+              </a>
+            )}
+          </section>
+        )}
         <div className="dashboard-title">
           <h2>Account security</h2>
           <span className="status">Signed in</span>

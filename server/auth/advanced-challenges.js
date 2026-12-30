@@ -1,5 +1,6 @@
 import { lookup, randomId } from './secrets.js';
 import { HttpError } from '../http.js';
+import { isSuspended } from './rbac.js';
 import { hasStrong, strongMethods } from './factor-policy.js';
 
 export const challengeError = () =>
@@ -47,7 +48,7 @@ export function makeAdvancedChallenges({ store, config, now, auth }) {
   async function pending(req) {
     const row = await get('login', auth.stepToken(req));
     const user = await store.users.findOne({ _id: row.userId, version: row.version });
-    if (!user || !hasStrong(user)) throw challengeError();
+    if (!user || isSuspended(user) || !hasStrong(user)) throw challengeError();
     return { row, user };
   }
   async function status(req) {
