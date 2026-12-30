@@ -174,9 +174,9 @@ export function Guide() {
             </p>
             <h3>2. Confirm an email code</h3>
             <p>
-              When email verification is on, a correct password sends a six-digit code. Enter it
-              within five minutes. It works once, with at most five wrong tries and a 60-second
-              resend cooldown.
+              When email sign-in verification is on, a correct password sends a six-digit code.
+              Enter it within five minutes. It works once, with at most five wrong tries and a
+              60-second resend cooldown.
             </p>
             <h3>3. Start a session</h3>
             <p>

@@ -3,6 +3,7 @@ import '@fontsource-variable/dm-sans';
 import './style.css';
 import { Access } from './pages/Access';
 import { Dashboard } from './pages/Dashboard';
+import { Settings } from './pages/Settings';
 import { Comparison } from './pages/Comparison';
 import { Brand } from './components/Common';
 import { api } from './api';
@@ -12,17 +13,35 @@ window.addEventListener('pageshow', (e) => {
   if (e.persisted) location.reload();
 });
 
+// Email-link secrets live in memory only; remove the fragment from browser history.
+const fragment = new URLSearchParams(location.hash.slice(1));
+const rawToken = fragment.get('token');
+const linkPurpose = fragment.get('purpose');
+const link = rawToken && linkPurpose ? { token: rawToken, purpose: linkPurpose } : null;
+if (link) history.replaceState(null, '', location.pathname);
+// Clicking an email link into an already open page can be same-document navigation.
+window.addEventListener('hashchange', () => {
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (params.has('token') && params.has('purpose')) location.reload();
+});
 async function start() {
   try {
-    if (['/dashboard', '/comparison'].includes(location.pathname)) {
+    if (['/dashboard', '/comparison', '/settings'].includes(location.pathname)) {
       const account = await api('me');
       root.render(
-        location.pathname === '/comparison' ? <Comparison /> : <Dashboard initial={account} />
+        location.pathname === '/comparison' ? (
+          <Comparison />
+        ) : location.pathname === '/settings' ? (
+          <Settings account={account} link={link} />
+        ) : (
+          <Dashboard initial={account} />
+        )
       );
     } else {
       const info = await api('config');
-      if (info.signedIn) location.replace('/dashboard');
-      else root.render(<Access pending={info.pending} />);
+      if (info.signedIn && !['/reset', '/forgot', '/register'].includes(location.pathname))
+        location.replace('/dashboard');
+      else root.render(<Access pending={info.pending} link={link} />);
     }
   } catch (error) {
     if (error.status === 401) return location.replace('/login');

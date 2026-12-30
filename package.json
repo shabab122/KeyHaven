@@ -1,9 +1,9 @@
 {
   "name": "keyhaven-auth",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
-  "description": "Keyhaven final: session login, email OTP and password hashing comparison",
+  "description": "Keyhaven 2.1: verified registration, account recovery and security settings",
   "engines": {
     "node": ">=22.14"
   },

@@ -1,21 +1,24 @@
-# Validation — 29 December 2026
+# Validation — Keyhaven 2.1.0
 
-Source: original Keyhaven_MERN_Final.zip, not keyhaven-60.
-Source SHA-256: f923124acfcdfc5a718fd19f49615b54fc8f6291aa3762b93d5d85095cdc4dbb.
+Date: 30 December 2026. Source: supplied v2.0 archive keyhaven-final.zip.
+The original course archive was not altered.
 
-Executed in the build workspace, on Linux with Node.js v24.24.0 and MongoDB 7.0.28:
+## Actually executed
 
-- Fresh `npm ci --include=dev`: passed.
-- `npm run build`: passed.
-- `npm audit --omit=dev`: reported 0 known vulnerabilities at the time of the check.
-- `npm test`: 18 passed, 0 failed, 0 skipped. Real isolated MongoDB collections; injected fake email sender. Includes all three password algorithms, original bcrypt compatibility, session login/logout/expiry, password lockout, enrollment, pending-login protection, code expiry, single use, concurrent consumption, resend cancellation/cooldown, five wrong attempts, resend-resistant OTP lockout, SMTP failure and comparison access/limits.
-- Private setup: generated key, .env mode 0600, SMTP credentials blank, second setup preserved existing .env.
-- Archive checks: no .env, dependencies, database files or former factor/token dependencies.
+- Fresh dependency installation with npm ci --include=dev: passed.
+- Production React/esbuild compilation: passed (approximately 1 MiB JS bundle, inherited password-strength library contributes substantially; bundle optimization is future work).
+- Runtime dependency audit via npm audit --omit=dev --audit-level=moderate: 0 known vulnerabilities reported at the time of the check. This is not a comprehensive security audit.
+- Node 24.24.0, isolated MongoDB 7.0.28 on loopback: 26 tests passed, 0 failed, 0 skipped. The tests use a fake mail sender and isolated random databases; existing course data was never used.
+  - All original 18 cases remain covered: three hash algorithms, bcrypt legacy compatibility, sessions, rate limits, OTP code/expiry/resend/lockout/race handling, SMTP failure and benchmark.
+  - Eight additional lifecycle cases: verified registration and replay/race, replacement/expiry, reset and session revocation, change password, protected email change and profile update, legacy account email verification, independent recovery key and recent MFA requirement.
+- Headless Chromium browser smoke test with real React build, real isolated MongoDB and injected fake mail: passed registration, same-tab email-link opening, login, profile edit, password change, forgot/reset, email change/confirmation, and login with updated email. The initial same-tab fragment navigation bug was fixed and test rerun. Desktop (1440px) and mobile (390px) layouts inspected; no horizontal overflow on mobile settings/dashboard and no uncaught page errors in that smoke flow.
+- Archive inventory checked against v2.0; no tracked source file removed. No .env, node_modules, dist, .data, private credentials, test database or screenshots are bundled.
 
-Not verified here:
+## Still requires verification
 
-- Real Gmail SMTP authentication, inbox arrival or delivery latency: no private credentials used.
-- Browser UI interaction: the cloud browser could not connect to the local preview. The bundled frontend compiled, but this is not an end-to-end browser pass.
-- Your laptop's hash/verify times: run the comparison page locally. No laptop measurements are included or invented.
+- Real Gmail SMTP authentication/delivery, email client link behavior and actual latency: requires your own private SMTP credentials; not attempted.
+- Browser OTP enrollment and recovery-key UI were not part of the browser smoke path; API behavior is integration-tested. Validate these manually with the README checklist.
+- Broader browser/device/accessibility coverage, end-to-end production HTTPS, concurrency/load tests, durable queue, real backup recovery and independent security review are future work.
+- This is a local/staging-oriented development milestone, not a claim of production certification or absolute security.
 
-The sample comparison runs performed by automated tests were on the build machine. They are not evidence of your laptop performance and have not been put into a final presentation or report.
+Source archive SHA-256: b60bc8cb8ce5d6f8fe98d0f167a2fab6be79f47cb480ba3a1c2e595b2aa30b8f

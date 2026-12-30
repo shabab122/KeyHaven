@@ -16,7 +16,7 @@ export function emailRoutes({ store, now, auth, otp, limits }) {
     const updated = await store.users.findOneAndUpdate(
       { _id: user._id, version: user.version, emailTwoFactor: { $ne: true } },
       {
-        $set: { emailTwoFactor: true },
+        $set: { emailTwoFactor: true, emailVerifiedAt: new Date(now()) },
         $inc: { version: 1 },
         $push: event('Email verification enabled', now()),
       },

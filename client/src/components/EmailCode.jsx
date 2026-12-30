@@ -54,7 +54,7 @@ export function EmailCode({ purpose, resendAfter = 60, onVerified, onCancel }) {
         <CodeField />
         <Notice>{error}</Notice>
         <Submit busy={busy}>
-          {purpose === 'login' ? 'Verify and sign in' : 'Turn on email verification'}
+          {purpose === 'login' ? 'Verify and sign in' : 'Turn on email sign-in verification'}
         </Submit>
       </form>
       <div className="alternate">

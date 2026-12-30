@@ -54,13 +54,19 @@ test('request protection, password policy, duplicate registration and removed en
   );
   assert.equal((await f.c.post('/api/register', { ...dummy, password: 'short' })).status, 400);
   assert.equal(
-    (await f.c.post('/api/register', { ...dummy, password: 'orchid seagull pebbles 573' })).status,
-    200
+    (
+      await f.c.post('/api/register/complete', {
+        token: 'x'.repeat(43),
+        name: dummy.name,
+        password: 'short',
+      })
+    ).status,
+    400
   );
+  assert.equal((await f.c.post('/api/register', { email: dummy.email })).status, 202);
   assert.equal((await f.c.post('/api/login', credentials)).status, 200);
-  for (const path of ['/api/password/reset', '/api/password/change', '/api/2fa/verify'])
-    assert.equal((await f.c.post(path)).status, 404);
-  assert.equal((await f.c.get('/reset')).status, 404);
+  for (const path of ['/api/2fa/verify']) assert.equal((await f.c.post(path)).status, 404);
+  assert.equal((await f.c.get('/reset')).status, 200);
 });
 
 test('an original bcrypt account logs in when new accounts default to Argon2id', async (t) => {

@@ -71,6 +71,8 @@ export function accountView({ user, proof }) {
     email: user.email,
     createdAt: user.createdAt,
     twoFactor: user.emailTwoFactor === true,
+    emailVerified: Boolean(user.emailVerifiedAt || user.emailTwoFactor === true),
+    recoveryKeyConfigured: Boolean(user.recoveryKeyHash),
     algorithm: algorithmOf(user.passwordHash),
     method: proof.method,
     expiresAt: proof.expiresAt,
