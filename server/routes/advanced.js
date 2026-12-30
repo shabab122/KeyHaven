@@ -9,6 +9,7 @@ import {
 } from '@simplewebauthn/server';
 import { body, HttpError } from '../http.js';
 import { event } from '../db/store.js';
+import { isSuspended } from '../auth/rbac.js';
 import { verifiedEmail } from '../auth/account-links.js';
 import {
   hasStrong,
@@ -441,6 +442,7 @@ export function advancedRoutes(ctx) {
     const key = user?.passkeys?.find((p) => p.id === response.id);
     if (
       !key ||
+      isSuspended(user) ||
       ((!pending || response.response.userHandle != null) &&
         response.response.userHandle !== userHandle(user))
     )

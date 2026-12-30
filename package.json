@@ -1,9 +1,9 @@
 {
   "name": "keyhaven-auth",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "private": true,
   "type": "module",
-  "description": "Keyhaven 2.3: authentication, security activity, audit logs and alerts",
+  "description": "Keyhaven 2.4: administrative console, role-based access and account lifecycle",
   "engines": {
     "node": ">=22.14"
   },
@@ -13,7 +13,8 @@
     "start": "node --env-file-if-exists=.env server/index.js",
     "dev": "npm run build && node --env-file-if-exists=.env --watch server/index.js",
     "test": "node --test --test-concurrency=1 tests/*.test.js",
-    "format": "prettier --write server client/src shared scripts tests README.md .env.example --ignore-unknown"
+    "format": "prettier --write server client/src shared scripts tests README.md .env.example --ignore-unknown",
+    "admin:role": "node --env-file-if-exists=.env scripts/admin-role.js"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",

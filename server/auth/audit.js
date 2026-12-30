@@ -28,6 +28,12 @@ const catalog = Object.freeze({
   'factor.recovery-key': ['Independent recovery key replaced', 'changes', 'high'],
   'session.revoked': ['Session signed out', 'changes', 'info'],
   'session.others-revoked': ['Other sessions signed out', 'changes', 'info'],
+  'admin.role-changed': ['Account role changed by administrator', 'changes', 'high'],
+  'admin.suspended': ['Account suspended by administrator', 'changes', 'high'],
+  'admin.restored': ['Account restored by administrator', 'changes', 'high'],
+  'admin.sessions-revoked': ['Sessions invalidated by administrator', 'changes', 'high'],
+  'admin.granted': ['Administrator access granted by local operator', 'changes', 'high'],
+  'admin.revoked': ['Administrator access revoked by local operator', 'changes', 'high'],
   'reauth.failed': ['Incorrect current password during security change', 'changes', 'info'],
 });
 const methods = new Set(['password', 'email-otp', 'totp', 'passkey', 'recovery-code']);

@@ -1,11 +1,83 @@
-# Keyhaven v2.3.0 — Security Intelligence, Audit Logs & Alerts
+# Keyhaven v2.4.0 — Administration & Role-Based Access Control
 
 A MERN (MongoDB, Express, React, Node.js) identity and account security project.
-This is the third personal-development milestone after the course's v2.0.0. It preserves v2.2 advanced authentication and all previous account lifecycle features.
+This is the fourth personal-development milestone after the course's v2.0.0. It preserves v2.3 security activity, v2.2 advanced authentication and the previous verified account lifecycle.
 
 **Release status:** local development/staging milestone. Not a claim of production security, certification or universal deployment readiness.
 
-## What's new in v2.3
+## What's new in v2.4
+
+- **Administration console:** protected /admin page with account overview, role/status filters and email-prefix search, paginated user directory, administrative actions, and a dedicated administration log.
+- **Role-based access control (RBAC):** roles are evaluated by the server against a live database account and its session, never against browser-supplied role claims. Existing accounts without a role remain ordinary users; new accounts receive the user role at registration.
+- **Account management:** administrators can promote eligible users to auditor, return auditors to user, suspend/restore non-administrator accounts, and invalidate their sessions. No web action can create an administrator, alter another administrator, delete an account, view its private sign-in history, reset its password, or bypass its MFA.
+- **Strong staff authentication:** staff console access requires an active account with verified email, enrolled strong MFA and an authenticated TOTP or passkey session. Backup-code, password-only and email-code sessions can access their usual account functions but not the staff console. Administrative writes additionally require the actor's current password and a TOTP/passkey sign-in within five minutes. Session freshness is measured from sign-in, not from recent page interaction.
+- **Revocation:** every administrative change increments the target account's security version. Existing sessions and version-bound account, email and MFA challenges become invalid even if older session rows are not immediately deleted. A suspended account cannot sign in or use password-reset links until restored; restoration does not revive old sessions or challenges.
+- **Audit:** administrative changes create a dedicated central log event and a target-owned high-severity Activity alert. Central administration log stores action, opaque actor/target references, role/status before and after, timestamp and a 90-day expiry. The latest administrative action is also stored atomically on the account record. No credential material is returned by directory or log APIs.
+
+### Permission matrix
+
+| Permission                                                             | User | Auditor | Administrator               |
+| ---------------------------------------------------------------------- | ---- | ------- | --------------------------- |
+| Own account, MFA, sessions and activity                                | Yes  | Yes     | Yes                         |
+| Administrative account counts                                          | No   | Yes     | Yes                         |
+| Central administrative action history                                  | No   | Yes     | Yes                         |
+| User directory (name, email, role, status and verification indicators) | No   | No      | Yes                         |
+| Change user/auditor roles                                              | No   | No      | Yes                         |
+| Suspend/restore user or auditor                                        | No   | No      | Yes                         |
+| Invalidate user/auditor sessions                                       | No   | No      | Yes                         |
+| Grant/revoke administrator                                             | No   | No      | Local trusted operator only |
+| Read another user's private security history or secrets                | No   | No      | No                          |
+
+### First administrator (mandatory setup)
+
+There is no default administrator, public admin registration, hardcoded admin password, environment variable auto-promotion or HTTP endpoint for granting admin. The local operator needs trusted access to the private project directory and configured MongoDB.
+
+1. Start the upgraded app with the existing private configuration, sign in to the account you want to use as administrator and verify its email if necessary.
+2. Open **Security** and enroll an authenticator (TOTP) or passkey. Save the backup codes securely offline. This is a requirement for staff eligibility.
+3. From the **project root**, in another trusted terminal, replace the example email with that exact registered email:
+
+   ```bash
+   npm run admin:role -- grant admin@example.com
+   ```
+
+   The command changes only that existing account's role and security version, invalidates its older sessions and records a local-operator audit action. It does not create an account or require its password on the command line. Do not run it with an unintended database configuration.
+
+4. Sign in again using your password and fresh authenticator code, or a verified passkey. The Dashboard and navigation will expose **Admin**. Open /admin at your configured ORIGIN.
+5. Use a different controlled account to test user management. To grant auditor access, first have that account verify its email and enroll its own authenticator/passkey, then use Make auditor.
+
+To revoke an administrator (including the last one) from the trusted operator terminal, the following explicit command demotes the account to user and invalidates its existing sessions. **This removes administrator access and could leave no active administrator.** Provision another qualified account first if you need uninterrupted administrative access.
+
+```bash
+npm run admin:role -- revoke admin@example.com --confirm
+```
+
+If there is no administrator, a trusted operator can grant one to an eligible account again. Do not share the private database credentials, .env or operator terminal.
+
+### Administration API
+
+| API                     | Permission                               | Purpose                                                               |
+| ----------------------- | ---------------------------------------- | --------------------------------------------------------------------- |
+| GET /api/admin/overview | Auditor/admin                            | Total, active, suspended, auditor and admin counts                    |
+| GET /api/admin/users    | Admin only                               | 25-row directory with email prefix (q), role, status and after cursor |
+| GET /api/admin/activity | Auditor/admin                            | 25-row central action log; optional before cursor                     |
+| POST /api/admin/account | Admin + recent strong sign-in + password | role.change, account.suspend, account.restore, sessions.revoke        |
+
+The POST schema accepts target ID, expected account version, action, actor password and (for role.change only) user/auditor role. Target role/version are checked again in the database update. Writes preserve existing Origin/JSON/custom-header checks and are rate limited. Admin directory and central log reads are rate limited as well. Private account data and security logs remain owner-only on existing endpoints.
+
+### Scope and failure modes
+
+This is a staging-grade implementation. The central log and target-owned Activity alert are separate best-effort writes; a central log failure leaves the authoritative account change and latest-action snapshot committed. The snapshot is overwritten with the next administrative change and remains on the account until then (not TTL-deleted). The central log expires after 90 days. No immutable or external audit storage, approval workflow, external staff directory, granularity beyond these three roles, admin email notifications, or global security event feed is included. A database operator can change records and is trusted. The actor's authorization is checked again immediately before the target mutation, but standalone MongoDB operations on separate accounts are not a cross-document transaction; already-in-flight requests can race with revocation. No previously issued session with an old version will authenticate on a subsequent request. Search parameters may contain an email prefix; configure production access logs to avoid retaining private query data. Use a dedicated staging database and a separately authorized administrator account in production.
+
+### V2.4 smoke test
+
+1. Complete the first administrator setup, sign in with the authenticator or passkey and check the Admin panel. Try opening /admin and /api/admin/overview from an ordinary account; they must redirect/deny access.
+2. In the administrator directory, search for a disposable user and suspend it after entering your current password. That user's existing sessions and password login must fail. Restore it, sign in again and verify the user sees the administrative warning in Activity.
+3. Grant a qualified disposable account the auditor role and sign in again on that account. It can see overview and administration log but cannot see the user directory or make changes.
+4. From the admin account, invalidate a disposable user session and check its second browser. Try a backup-code sign-in from the administrator account; the user's own dashboard should work but staff access must not.
+5. Wait more than 5 minutes after the administrator's last strong sign-in (while the session is otherwise active), then attempt an administrative action. It must require fresh sign-in. Sign out and make a fresh TOTP/passkey sign-in before retrying.
+6. Run npm test with a running isolated local MongoDB server. The test fixtures create and drop only randomly named test databases. Do not use a production instance as the test target.
+
+## Preserved from v2.3
 
 - **Security Activity:** authenticated account-specific event history with filter tabs, cursor pagination (25 records at a time), unread alerts, and 24-hour successful/failed sign-in counts. Use Activity in the navigation or open it from the dashboard, which shows a banner for unread security alerts.
 - **Persistent audit events:** a new auditEvents collection records successful registration, completed sign-ins, incorrect password and eligible MFA verification attempts, explicit sign-out, sensitive account changes, and device session revocation.
@@ -23,7 +95,7 @@ This is the third personal-development milestone after the course's v2.0.0. It p
 
 All three require a valid authenticated session. Writes inherit same-origin request protection. The authenticated account ID is used for every database query, not a client-supplied owner. Results exclude internal owner IDs and expiry. A TTL index expires audit records after 90 days; queries explicitly hide expired entries even before physical deletion. Existing six-event dashboard records are kept unchanged; they are not retrospectively copied to the new log.
 
-**Limitations:** This is rule-based, not AI, malware detection, IP geolocation, or a unique-device fingerprint. Browser labels are client-reported and spoofable; two computers with the same label are indistinguishable. Simultaneous unfamiliar-device sign-ins can create multiple review alerts. Fixed buckets may create another repeated-attempt alert across a bucket boundary. Authentication rate limits remain independent. Events are best-effort and record writes are not transactional with authentication changes; an unavailable audit collection can cause missing entries. The database is not tamper-proof and administrators with database access can change records. Expiration, invalid input, blocked requests, unknown accounts, failed enrollment, unbound invalid factors, and all system/network events are not comprehensively logged. New alerts are in-app only; existing best-effort security email notices remain unchanged. Production centralized monitoring, external immutable storage, alert email delivery, and admin access are future work.
+**Limitations:** This is rule-based, not AI, malware detection, IP geolocation, or a unique-device fingerprint. Browser labels are client-reported and spoofable; two computers with the same label are indistinguishable. Simultaneous unfamiliar-device sign-ins can create multiple review alerts. Fixed buckets may create another repeated-attempt alert across a bucket boundary. Authentication rate limits remain independent. Events are best-effort and record writes are not transactional with authentication changes; an unavailable audit collection can cause missing entries. The database is not tamper-proof and administrators with database access can change records. Expiration, invalid input, blocked requests, unknown accounts, failed enrollment, unbound invalid factors, and all system/network events are not comprehensively logged. New alerts are in-app only; existing best-effort security email notices remain unchanged. Production centralized monitoring, external immutable storage, and alert email delivery are future work. The V2.4 staff central log records administrative actions only; it is distinct from private activity history.
 
 ### V2.3 smoke test
 
@@ -78,12 +150,12 @@ All three require a valid authenticated session. Writes inherit same-origin requ
 5. Run `npm run build`, then `npm start`, or use `bash run.sh` after configuring .env.
 6. Open exactly the configured ORIGIN (default http://127.0.0.1:4000). Links use ORIGIN, so open emailed links **on the same laptop** for a loopback demo. A link opened on a different device would point to that device's loopback. Email change and legacy verification additionally require the original signed-in browser.
 
-### Upgrade an existing v2.2 checkout (preserve history)
+### Upgrade an existing v2.3 checkout (preserve history)
 
-- Start a new branch (suggested: feature/v2.3-security-intelligence) from main after merging v2.2. Overlay this archive's contents onto the repository root; do not nest the enclosing folder or overwrite .git. Review the diff, test locally, then commit and open a PR.
+- Start a new branch (suggested: feature/v2.4-rbac-admin) from main after merging v2.3. Overlay this archive's contents onto the repository root; do not nest the enclosing folder or overwrite .git. Review the diff, test locally, then commit and open a PR.
 - Keep your private .env, APP_KEY and existing MONGODB_URI. Back up the database and .env separately first. No destructive migration is needed: new collections and indexes are initialized automatically. Existing account records and password hashes remain compatible.
 - Refresh dependencies (npm ci --include=dev), rebuild (npm run build), restart. ZIP contains source only, not prebuilt assets or dependencies.
-- **Do not roll back to v2.1 against a DB containing v2.2 strong-factor enrollments:** the old server cannot enforce the new factor policy. Roll forward with a fix instead. Restoring a pre-upgrade backup deliberately also discards newer security changes and account data.
+- **Do not roll back to v2.3 or older against a V2.4 database with suspended accounts:** older servers do not enforce suspension. Older versions also may not enforce later strong-factor policies. Roll forward with a fix instead. Restoring a pre-upgrade backup deliberately also discards newer security changes and account data.
 - Existing unverified users can still log in and verify their email in Settings before enrolling strong methods. Existing email-code-only users retain their previous factor and independent recovery key behavior until they choose a stronger method.
 - For a clean trial use a distinct private database name; never point a disposable test at live data.
 - Never commit .env, APP_KEY, database dumps, recovery keys/codes, TOTP secrets, authenticators' exports or cookies.
@@ -122,7 +194,7 @@ Before enrolling a passkey locally, change **only ORIGIN** in your private .env 
 - Links expire after 15 minutes; one active link per account/purpose (registration by address), one-minute cooldown, rate limits by IP and address/account, atomic consumption. Version binding invalidates reset/change links when credentials change. Database TTL cleanup is eventual; queries enforce expiry immediately.
 - Password changes, email changes and recovery-key generation require current password; when a sign-in factor is enabled, additionally require a recent session verified with an accepted factor (five minutes). Strong enrollment, replacement, removal and code rotation apply the same step-up policy. Email change also proves the new inbox and binds to the initiating session. Password reset does not remove email verification or the sign-in factor.
 - Recovery key is shown once. It is independent of email, one-use on reset, and invalidated by replacement. Store it separately from the email account. Losing both password and key blocks reset when email sign-in verification is enabled. v2.2 backup codes are a separate mechanism; the legacy independent key remains valid for password recovery.
-- Existing security controls remain: protected sessions (15 minutes idle, 30 minutes maximum), keyed session ID digest, HttpOnly/SameSite=Strict cookies and Secure on HTTPS, JSON+Origin+custom-header request checks, Helmet CSP, Zod validation, account/IP limits, and bounded password work. Current version is still one server process, with no distributed email queue, independent security audit, admin console, tamper-resistant centralized audit storage or production load test.
+- Existing security controls remain: protected sessions (15 minutes idle, 30 minutes maximum), keyed session ID digest, HttpOnly/SameSite=Strict cookies and Secure on HTTPS, JSON+Origin+custom-header request checks, Helmet CSP, Zod validation, account/IP limits, and bounded password work. Current version is still one server process, with no distributed email queue, independent security audit, tamper-resistant centralized audit storage or production load test.
 - Email sign-in verification is a limited second step, not phishing-resistant authentication. NIST SP 800-63B does not allow email as an out-of-band authentication authenticator in its assurance framework. Keep the current feature for compatibility; TOTP and passkeys now offer stronger choices. TOTP and backup codes can still be phished; WebAuthn passkeys are origin-bound. Email confirmation and recovery links serve different purposes.
 - TOTP uses HMAC-SHA1 per the standard, six digits and a 30-second period, accepts a one-step clock tolerance, and rejects previously accepted time-steps. The secret is encrypted with AES-256-GCM using a key derived from APP_KEY and user-bound authenticated data. Keep server time synchronized. Database compromise alone does not reveal plaintext TOTP secrets; compromise of both database and APP_KEY changes this threat model.
 - WebAuthn requires exact configured origin and relying-party ID, one-use server challenge, user presence and user verification. Only public credential material is stored. A passkey is associated with the account using the server-held credential and user handle. Session-bound enrollment and credential version checks prevent old challenges being used after security changes. Passkey support depends on browser/device; synced passkeys may be available on multiple devices.

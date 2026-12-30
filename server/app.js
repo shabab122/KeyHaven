@@ -16,6 +16,8 @@ import { advancedRoutes } from './routes/advanced.js';
 import { sessionsRoutes } from './routes/sessions.js';
 import { makeAudit } from './auth/audit.js';
 import { activityRoutes } from './routes/activity.js';
+import { adminRoutes } from './routes/admin.js';
+import { staffPermission } from './auth/rbac.js';
 import { comparisonRoutes } from './routes/comparison.js';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -64,6 +66,7 @@ export async function createApp(
     advancedRoutes(ctx),
     sessionsRoutes(ctx),
     activityRoutes(ctx),
+    adminRoutes(ctx),
     emailRoutes(ctx),
     comparisonRoutes(ctx),
     (req, res) => res.status(404).json({ message: 'Unknown API route.' })
@@ -78,6 +81,13 @@ export async function createApp(
       shell(req, res);
     }
   );
+  app.get('/admin', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const identity = await ctx.auth.identify(req);
+    if (!identity) return res.redirect(303, '/login');
+    if (!staffPermission(identity, 'overview')) return res.redirect(303, '/dashboard');
+    shell(req, res);
+  });
   app.get(['/', '/login', '/register', '/forgot', '/reset'], shell);
   app.use((req, res) => res.status(404).send('Page not found.'));
   app.use(handleError);

@@ -5,6 +5,7 @@ import { event } from '../db/store.js';
 import { randomId } from '../auth/secrets.js';
 import { accountView } from '../auth/credentials.js';
 import { hashPassword, verifyPassword } from '../auth/hashes.js';
+import { isSuspended } from '../auth/rbac.js';
 import { hasStrong } from '../auth/factor-policy.js';
 import { emailField, passwordField } from './lifecycle.js';
 
@@ -35,6 +36,7 @@ export async function accountRoutes(ctx) {
       }
       throw new HttpError(401, 'Email or password is incorrect.');
     }
+    if (isSuspended(user)) throw new HttpError(401, 'Email or password is incorrect.');
     await guard.clear();
     await auth.revoke(req, res);
     if (hasStrong(user)) return res.status(202).json(await ctx.advanced.beginLogin(res, user));
