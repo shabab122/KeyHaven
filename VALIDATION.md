@@ -1,19 +1,22 @@
-# Validation — Keyhaven 2.4.0
+# Validation — Keyhaven 2.5.0
 
-Date: 31 December 2026. Source: verified existing Keyhaven_v2.3.0.zip (user confirmed the previous release worked locally).
-Source SHA-256: 7ac3a9cbe521671ad4f0f304c73f163c40b8557b77cf37e1bcb3d07331fc463d
+Date: 31 December 2026. Base: verified exact Keyhaven_v2.4.0.zip.
+Base SHA-256: 622495f63c4f83a8674ca8ee4dc1bc2ff55688a0dc8c115e27a98ccc2ad6518a
 
 ## Actually executed
 
-- Production React/esbuild bundle build succeeded with previously installed pinned dependencies. Inherited ~1.1 MB JavaScript size warning remains. No new npm dependencies.
-- Node v24.24.0: 20 non-MongoDB tests passed (9 new V2.4 tests: six policy/action/projection tests, one real-HTTP admin-router test using test doubles, two authentication/suspension tests; 11 existing tests including V2.3 audit tests, HTTP activity router, password hashing and TOTP encryption).
-- New test coverage: default/unknown roles; strong, weak, backup, suspended and stale staff sessions; auditor read-only permissions; strict admin request schema and origin protection; protected admin targets; role promotion eligibility; optimistic versions; session/challenge invalidation behavior; CLI service grant/revoke; sanitized views; central log outage boundary.
-- Chromium built-frontend smoke against a synthetic API fixture: desktop and 390px mobile layouts, user search, password error/confirmation modal, suspend/restore, role change, administration log and read-only auditor presentation. All screenshots visually inspected; no horizontal mobile overflow or uncaught page errors. Does not demonstrate real MongoDB-backed browser integration.
-- Attempted both new live-MongoDB integration tests. Both stopped during fixture setup with MongoServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017. MongoDB is not installed/running in this workspace. Their live database assertions and the rest of the inherited integration suite were not executed.
-- No new vulnerability audit or independent security assessment.
+- Installed the existing pinned dependencies using npm ci with dev dependencies. No new runtime or dev dependencies.
+- Production React/esbuild build passed. The inherited ~1.1 MB JS bundle size warning remains.
+- Node v24.24.0: 24 non-MongoDB tests passed (19 inherited, five new).
+  - `node --test --test-concurrency=1 tests/{privacy,rbac,suspension,admin-router,activity-router,audit,hashes}.test.js`: 23 passed.
+  - `node --test tests/privacy-router.test.js`: one passed.
+- New exercises: credential and ID exclusion from exports, export bounds, privacy default and input type, fresh sign-in window and enrolled factor rules, backup-code rejection, staff deletion restriction, version-checked deletion, pending-account management prohibition, cleanup scoping and retry after simulated failure, redacted admin references, user deletion last, same-origin protection, strict request schemas, verified password, no-store attachment, current-account query scoping, 202 response and revocation behavior using an actual HTTP server with database/auth test doubles.
+- Attempted the new live-MongoDB integration test: stopped during fixture creation with MongoServerSelectionError (ECONNREFUSED 127.0.0.1:27017). MongoDB is not installed/running in this workspace. Its database assertions and inherited live-Mongo tests could not execute.
+- Browser UI was not tested interactively: the chromium wrapper exists but the executable binary is missing. The JSX/CSS production build succeeded.
+- No new npm vulnerability audit or independent security assessment. The V2.4 local acceptance result was not explicitly confirmed in this conversation.
 
-## Required before release acceptance
+## Required before acceptance
 
-Run npm test against an isolated local MongoDB 7+ server. Verify real user registration, first operator provisioning, role transitions, MFA/passkey sign-in, session revocation, suspension/restoration, expired admin mutations, administrative events and previous authentication features. Confirm actual MongoDB indexes and central TTL behavior. Perform broader accessibility and concurrency/load testing, production deployment hardening and independent security review before a public deployment.
+Test with a disposable account using an isolated, running local MongoDB server and the README V2.5 checklist; run npm test. Verify preference persistence, owner-only export, no secret fields, fresh authentication, backup-code restrictions, staff protection, irreversible deletion across multiple browsers, worker retry after restart, and preservation of unrelated records. Confirm MongoDB index setup and real admin-redaction behavior. Verify desktop/mobile UI and previous workflows. Do not test deletion on a real account you intend to retain.
 
-This is a development build. The actual MongoDB-backed admin workflows need local confirmation; the browser smoke used mock responses.
+This is a local development milestone, not production-ready or a legal erasure/compliance guarantee. Cleanup is not a distributed transaction: job delay, crash or in-flight writes can leave temporary records until their TTL expires. External backups, prior downloads, delivered emails and authenticator copies are outside cleanup. See README for boundaries and downgrade warning.

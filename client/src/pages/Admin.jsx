@@ -16,7 +16,12 @@ import { Modal, Notice, Password, Submit, useAction } from '../components/Common
 const initialFilters = { q: '', role: 'all', status: 'all' };
 const displayRole = { user: 'User', auditor: 'Auditor', admin: 'Administrator' };
 const date = (value) => (value ? new Date(value).toLocaleString() : '—');
-const short = (id) => (id === 'local-operator' ? 'Local operator' : id?.slice(0, 10) + '…');
+const short = (id) =>
+  id === 'local-operator'
+    ? 'Local operator'
+    : id === 'deleted-account'
+      ? 'Deleted account'
+      : id?.slice(0, 10) + '…';
 const titles = {
   'role.change': 'Change account role',
   'account.suspend': 'Suspend account',
@@ -260,7 +265,11 @@ export function Admin({ account }) {
                       <strong>{user.name}</strong>{' '}
                       <span className={'admin-badge ' + user.role}>{displayRole[user.role]}</span>
                       <span className={'admin-badge ' + user.status}>
-                        {user.status === 'active' ? 'Active' : 'Suspended'}
+                        {user.deletionPending
+                          ? 'Deletion pending'
+                          : user.status === 'active'
+                            ? 'Active'
+                            : 'Suspended'}
                       </span>
                     </div>
                     <p>{user.email}</p>
@@ -314,7 +323,8 @@ export function Admin({ account }) {
                       </>
                     ) : (
                       <span className="admin-protected">
-                        <LockKeyhole size={15} /> Operator only
+                        <LockKeyhole size={15} />{' '}
+                        {user.deletionPending ? 'Deletion pending · protected' : 'Operator only'}
                       </span>
                     )}
                   </div>

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0 — Account privacy & data management
+
+- Add authenticated Privacy page, persisted dashboard email-hiding preference, data retention information and owner-scoped personal data export.
+- Require fresh eligible authentication and current password for sensitive privacy actions; reject backup-code sessions. Exports use explicit allowlists, bounded results and no-store responses.
+- Add permanent self-deletion with exact confirmation, atomic disable/version rotation, durable delayed cleanup/retry worker and redaction of account references in retained admin logs.
+- Prevent deletion-pending accounts from being restored or edited by existing RBAC operations. Staff accounts must be demoted before self-deletion.
+- Add privacy policy, cleanup, HTTP/API and MongoDB integration tests. Keep existing dependencies and database records compatible. Refer to VALIDATION.md for actual test results.
+
 ## 2.4.0 — Administration and role-based access control
 
 - Add user, auditor and admin roles evaluated server-side, strong staff-session access, and recent strong sign-in plus password confirmation for mutations.

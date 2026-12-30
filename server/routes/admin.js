@@ -74,6 +74,7 @@ const directoryProjection = {
   createdAt: 1,
   role: 1,
   disabledAt: 1,
+  deletionRequestedAt: 1,
   verified: {
     $or: [
       { $ne: [{ $ifNull: ['$emailVerifiedAt', null] }, null] },
@@ -96,10 +97,12 @@ export function directoryView(user) {
     createdAt: user.createdAt,
     role: roleOf(user),
     status: isSuspended(user) ? 'suspended' : 'active',
+    deletionPending: Boolean(user.deletionRequestedAt),
     verified: Boolean(user.verified),
     strongMfa: Boolean(user.strongMfa),
     // Treat unknown stored roles as protected, not editable as ordinary accounts.
-    manageable: user.role == null || ['user', 'auditor'].includes(user.role),
+    manageable:
+      !user.deletionRequestedAt && (user.role == null || ['user', 'auditor'].includes(user.role)),
   };
 }
 export function adminRoutes(ctx) {
