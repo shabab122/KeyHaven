@@ -3,6 +3,7 @@ import { lookup, randomId } from './secrets.js';
 import { HttpError } from '../http.js';
 import { algorithmOf } from './hashes.js';
 import { isSuspended, roleOf, staffPermission } from './rbac.js';
+import { privacyPreferences } from '../privacy/data.js';
 import { hasMfa, hasStrong } from './factor-policy.js';
 
 export function deviceLabel(ua = '') {
@@ -43,6 +44,11 @@ export function makeCredentials({ store, config, now, audit }) {
     webToken = (req) => readToken(req, webName);
   const clearStep = (res) => res.clearCookie(stepName, options);
   const clearWeb = (res) => res.clearCookie(webName, options);
+  const clearAll = (res) => {
+    res.clearCookie(authName, options);
+    clearStep(res);
+    clearWeb(res);
+  };
   function setStep(res, raw) {
     res.cookie(stepName, raw, { ...options, maxAge: config.challengeSeconds * 1000 });
   }
@@ -61,7 +67,12 @@ export function makeCredentials({ store, config, now, audit }) {
   });
   async function issue(res, user, method, req, { signIn = true } = {}) {
     const current = await store.users.findOne(
-      { _id: user._id, version: user.version, disabledAt: null },
+      {
+        _id: user._id,
+        version: user.version,
+        disabledAt: null,
+        deletionRequestedAt: { $exists: false },
+      },
       { projection: { _id: 1 } }
     );
     if (!current) throw new HttpError(401, 'Sign in again to continue.');
@@ -138,6 +149,7 @@ export function makeCredentials({ store, config, now, audit }) {
     identify,
     required,
     revoke,
+    clearAll,
     stepToken,
     setStep,
     clearStep,
@@ -151,6 +163,7 @@ export function makeCredentials({ store, config, now, audit }) {
 export function accountView({ user, proof }, config) {
   return {
     name: user.name,
+    privacy: privacyPreferences(user),
     role: roleOf(user),
     staffAccess: staffPermission({ user, proof }, 'overview'),
     email: user.email,

@@ -57,7 +57,12 @@ async function commit(ctx, { actorId, target, next, action, filter, req }) {
   const { store, now, audit } = ctx;
   const change = adminEvent({ action, actorId, target, next, now: now() });
   const { matchedCount } = await store.users.updateOne(
-    { _id: target._id, version: target.version, ...filter },
+    {
+      _id: target._id,
+      version: target.version,
+      deletionRequestedAt: { $exists: false },
+      ...filter,
+    },
     {
       $set: {
         role: next.role,

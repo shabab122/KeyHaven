@@ -48,6 +48,9 @@ export function Header() {
             >
               Compare hashes
             </a>
+            <a href="/privacy" aria-current={location.pathname === '/privacy' ? 'page' : undefined}>
+              Privacy
+            </a>
             {account?.staffAccess && (
               <a href="/admin" aria-current={location.pathname === '/admin' ? 'page' : undefined}>
                 Admin

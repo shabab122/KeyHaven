@@ -43,7 +43,7 @@ export function Dashboard({ initial }) {
             <div className="contact">
               <span>
                 <Mail size={15} />
-                {account.email}
+                {account.privacy?.maskEmail ? 'Email hidden' : account.email}
               </span>
               <span>
                 <CalendarDays size={15} />

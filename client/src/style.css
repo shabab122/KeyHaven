@@ -1941,3 +1941,45 @@ thead {
     max-width: 100%;
   }
 }
+
+/* Privacy and personal data */
+.privacy-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.privacy-checkbox input {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  accent-color: #2563eb;
+  margin-top: 2px;
+}
+.privacy-list {
+  padding-inline-start: 22px;
+  line-height: 1.65;
+}
+.privacy-danger {
+  border-color: #efb3b3;
+}
+.privacy-danger .tile {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.privacy-danger .danger-text {
+  color: #991b1b;
+}
+.privacy-delete-button {
+  border: 1px solid #991b1b;
+  border-radius: 9px;
+  background: #b91c1c;
+  color: white;
+  padding: 12px 18px;
+  font: inherit;
+  font-weight: 600;
+}
+.privacy-delete-button:not(:disabled):hover {
+  background: #991b1b;
+}

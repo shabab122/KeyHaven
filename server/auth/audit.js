@@ -16,6 +16,8 @@ const catalog = Object.freeze({
   logout: ['Signed out', 'signins', 'info'],
   'password.changed': ['Password changed', 'changes', 'high'],
   'password.reset': ['Password reset', 'changes', 'high'],
+  'privacy.preference': ['Privacy preference updated', 'changes', 'info'],
+  'privacy.export': ['Personal data exported', 'changes', 'warning'],
   'profile.updated': ['Profile updated', 'changes', 'info'],
   'email.verified': ['Email verified', 'changes', 'info'],
   'email.changed': ['Email address changed', 'changes', 'high'],

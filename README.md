@@ -1,11 +1,39 @@
-# Keyhaven v2.4.0 — Administration & Role-Based Access Control
+# Keyhaven v2.5.0 — Account Privacy & Data Management
 
 A MERN (MongoDB, Express, React, Node.js) identity and account security project.
-This is the fourth personal-development milestone after the course's v2.0.0. It preserves v2.3 security activity, v2.2 advanced authentication and the previous verified account lifecycle.
+This is the fifth personal-development milestone after the course's v2.0.0. It preserves v2.4 administration/RBAC, v2.3 security activity, v2.2 advanced authentication and the verified account lifecycle.
 
 **Release status:** local development/staging milestone. Not a claim of production security, certification or universal deployment readiness.
 
-## What's new in v2.4
+## What's new in v2.5
+
+- **Privacy & data page** at `/privacy`: persist a dashboard-only preference to hide your email address. This is a display choice, not access control; the address is still available in Settings, exports, the authenticated account API and authorized account administration. Security auditing stays enabled.
+- **Personal data export:** download JSON containing an allowlisted profile, preferences, factor configuration (not secrets), active sessions and retained account activity. Every query is scoped to the authenticated owner. The export includes at most 500 current-version active sessions and 5,000 newest unexpired audit events, with explicit truncation flags. It does not include credential material, internal account/session identifiers, expired records, other accounts or central administrative history. Store the export securely; it is not encrypted.
+- **Protected self-deletion:** ordinary users enter their current password and the exact phrase `DELETE MY ACCOUNT`. Export and deletion both require a sign-in within five minutes using password (when no MFA), email code (legacy MFA), or authenticator/passkey (strong MFA). Backup-code sessions cannot authorize these operations. Administrators and auditors must first be demoted through the existing authorized role management flow.
+- **Durable cleanup:** a conditional account update disables sign-in and increments the security version immediately. Existing sessions and pending account credentials become unusable. A background worker claims pending deletion jobs starting after 60 seconds, polls every 30 seconds while the server is running, and retries after a two-minute lease expires if cleanup is interrupted. It removes owner-linked sessions, email/security challenges, account links, personal audit events and the user record (last); redacts matching actor/target references in retained administrative history and matching actor references on other account records. The admin UI shows deletion-pending accounts and provides no restore action. The initiating response is 202 Accepted, not a claim that physical deletion has completed.
+- **Audit alerts:** export produces a warning-level account event; a display preference update produces an informational event.
+
+### Privacy API
+
+| Method and path | Function |
+| --- | --- |
+| POST /api/privacy/preferences | Strict boolean `maskEmail`; current account only |
+| POST /api/privacy/export | Current password and fresh eligible session; JSON attachment |
+| POST /api/privacy/delete | Current password, fresh eligible session, exact confirmation; 202 Accepted |
+
+All three require server-authenticated identity, same-origin JSON writes and request rate limits. No client-supplied owner ID is accepted. No new npm dependency or manual data migration is required.
+
+**Deletion limitations:** The worker is designed for the current local single-server architecture. It is retryable, not a distributed transaction: in-flight requests or jobs delayed beyond the grace interval can still leave temporary records; TTL policies clean expiring records. The worker requires a running server and reachable MongoDB. Administrative security history is retained for 90 days with account ID references redacted, but contextual metadata remains. Keyed rate-limit records expire normally. External backups, mailed messages, pre-existing downloads and external authenticator/passkey copies are outside this process. No legal privacy compliance, secure physical erasure, or production guarantee is claimed. Do not downgrade to V2.4 or older while deletion jobs exist; older code does not protect deletion-pending accounts from restoration.
+
+### V2.5 smoke test (use a disposable account)
+
+1. Sign in, open **Privacy**, enable Hide my email address, save, and return to Dashboard. Verify the email remains hidden after a new sign-in. Disable the option and confirm it returns.
+2. Sign in again, open Privacy and download JSON using your current password. Check your profile and activity; there must be no passwords, hashes, secret keys, tokens or other accounts in the file. Verify a wrong password and a sign-in older than five minutes fail.
+3. Sign in from two browsers with a disposable ordinary account. On one browser, download any information you want to keep before requesting deletion. Enter the exact confirmation and password. The other browser must lose API access, and a new sign-in must be denied.
+4. Wait about 60–90 seconds with the server and MongoDB online; verify the pending account disappears from the staff directory and linked records are removed. If the server stops, restart it and allow the worker to resume. Verify unrelated accounts remain intact. **Never perform this test on a real account you want to keep.**
+5. Verify staff accounts cannot self-delete and the admin UI cannot restore a deletion-pending account. Run the previous smoke tests to check regressions.
+
+## Preserved from v2.4
 
 - **Administration console:** protected /admin page with account overview, role/status filters and email-prefix search, paginated user directory, administrative actions, and a dedicated administration log.
 - **Role-based access control (RBAC):** roles are evaluated by the server against a live database account and its session, never against browser-supplied role claims. Existing accounts without a role remain ordinary users; new accounts receive the user role at registration.
@@ -150,12 +178,12 @@ All three require a valid authenticated session. Writes inherit same-origin requ
 5. Run `npm run build`, then `npm start`, or use `bash run.sh` after configuring .env.
 6. Open exactly the configured ORIGIN (default http://127.0.0.1:4000). Links use ORIGIN, so open emailed links **on the same laptop** for a loopback demo. A link opened on a different device would point to that device's loopback. Email change and legacy verification additionally require the original signed-in browser.
 
-### Upgrade an existing v2.3 checkout (preserve history)
+### Upgrade an existing v2.4 checkout (preserve history)
 
-- Start a new branch (suggested: feature/v2.4-rbac-admin) from main after merging v2.3. Overlay this archive's contents onto the repository root; do not nest the enclosing folder or overwrite .git. Review the diff, test locally, then commit and open a PR.
+- Start a new branch (suggested: feature/v2.5-privacy-data) from main after merging v2.4. Overlay this archive's contents onto the repository root; do not nest the enclosing folder or overwrite .git. Review the diff, test locally, then commit and open a PR.
 - Keep your private .env, APP_KEY and existing MONGODB_URI. Back up the database and .env separately first. No destructive migration is needed: new collections and indexes are initialized automatically. Existing account records and password hashes remain compatible.
 - Refresh dependencies (npm ci --include=dev), rebuild (npm run build), restart. ZIP contains source only, not prebuilt assets or dependencies.
-- **Do not roll back to v2.3 or older against a V2.4 database with suspended accounts:** older servers do not enforce suspension. Older versions also may not enforce later strong-factor policies. Roll forward with a fix instead. Restoring a pre-upgrade backup deliberately also discards newer security changes and account data.
+- **Do not roll back to V2.4 or older if deletion is pending, or v2.3 or older with suspended accounts:** older servers do not enforce suspension. Older versions also may not enforce later strong-factor policies. Roll forward with a fix instead. Restoring a pre-upgrade backup deliberately also discards newer security changes and account data.
 - Existing unverified users can still log in and verify their email in Settings before enrolling strong methods. Existing email-code-only users retain their previous factor and independent recovery key behavior until they choose a stronger method.
 - For a clean trial use a distinct private database name; never point a disposable test at live data.
 - Never commit .env, APP_KEY, database dumps, recovery keys/codes, TOTP secrets, authenticators' exports or cookies.

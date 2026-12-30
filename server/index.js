@@ -15,6 +15,7 @@ try {
       'Registration, account links and email OTP require SMTP_USER and SMTP_PASS in your private .env.'
     );
   const server = app.listen(config.port, '127.0.0.1', () => {
+    app.locals.deletionWorker.start();
     console.log('Keyhaven at ' + config.origin + ' | session | MongoDB connected');
   });
   server.on('error', async (err) => {
@@ -24,6 +25,7 @@ try {
   });
   function stop() {
     server.close(async () => {
+      await app.locals.deletionWorker.stop();
       await client.close();
     });
   }

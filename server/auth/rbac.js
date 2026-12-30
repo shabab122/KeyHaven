@@ -3,7 +3,7 @@ import { verifiedEmail } from './account-links.js';
 import { HttpError } from '../http.js';
 
 export const ROLES = Object.freeze(['user', 'auditor', 'admin']);
-export const isSuspended = (user) => user?.disabledAt != null;
+export const isSuspended = (user) => user?.disabledAt != null || user?.deletionRequestedAt != null;
 export const roleOf = (user) => (ROLES.includes(user?.role) ? user.role : 'user');
 export const canEnrollStaff = (user) =>
   Boolean(user && !isSuspended(user) && verifiedEmail(user) && hasStrong(user));
@@ -43,5 +43,6 @@ export const isManageable = (actor, target) =>
   Boolean(
     target &&
     target._id !== actor._id &&
+    target.deletionRequestedAt == null &&
     (target.role == null || ['user', 'auditor'].includes(target.role))
   );

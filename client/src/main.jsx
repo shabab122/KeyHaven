@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/dm-sans';
 import './style.css';
+import { Privacy } from './pages/Privacy';
 import { Admin } from './pages/Admin';
 import { AccountContext } from './account-context';
 import { Access } from './pages/Access';
@@ -40,6 +41,7 @@ async function start() {
         '/sessions',
         '/activity',
         '/admin',
+        '/privacy',
       ].includes(location.pathname)
     ) {
       const account = await api('me');
@@ -55,6 +57,8 @@ async function start() {
             <Sessions />
           ) : location.pathname === '/activity' ? (
             <Activity />
+          ) : location.pathname === '/privacy' ? (
+            <Privacy account={account} />
           ) : location.pathname === '/admin' ? (
             <Admin account={account} />
           ) : (

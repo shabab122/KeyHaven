@@ -18,6 +18,8 @@ import { makeAudit } from './auth/audit.js';
 import { activityRoutes } from './routes/activity.js';
 import { adminRoutes } from './routes/admin.js';
 import { staffPermission } from './auth/rbac.js';
+import { privacyRoutes } from './routes/privacy.js';
+import { createDeletionWorker } from './privacy/deletion.js';
 import { comparisonRoutes } from './routes/comparison.js';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -35,6 +37,7 @@ export async function createApp(
   ctx.advanced = makeAdvancedChallenges(ctx);
   ctx.otp = makeEmailOtp(ctx);
   ctx.accountLinks = makeAccountLinks(ctx);
+  app.locals.deletionWorker = createDeletionWorker(ctx);
 
   app.use(
     helmet({
@@ -67,6 +70,7 @@ export async function createApp(
     sessionsRoutes(ctx),
     activityRoutes(ctx),
     adminRoutes(ctx),
+    privacyRoutes(ctx),
     emailRoutes(ctx),
     comparisonRoutes(ctx),
     (req, res) => res.status(404).json({ message: 'Unknown API route.' })
@@ -74,7 +78,7 @@ export async function createApp(
   app.use('/assets', express.static(root + 'assets', { index: false, fallthrough: false }));
   const shell = (req, res) => res.set('Cache-Control', 'no-store').sendFile(root + 'index.html');
   app.get(
-    ['/dashboard', '/comparison', '/settings', '/security', '/sessions', '/activity'],
+    ['/dashboard', '/comparison', '/settings', '/security', '/sessions', '/activity', '/privacy'],
     async (req, res) => {
       res.set('Cache-Control', 'no-store');
       if (!(await ctx.auth.identify(req))) return res.redirect(303, '/login');
