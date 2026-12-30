@@ -1,0 +1,57 @@
+import express from 'express';
+import helmet from 'helmet';
+import { fileURLToPath } from 'node:url';
+import { initStore } from './db/store.js';
+import { handleError, protectWrites } from './http.js';
+import { makeLimits } from './auth/limits.js';
+import { makeCredentials } from './auth/credentials.js';
+import { accountRoutes } from './routes/account.js';
+
+const root = fileURLToPath(new URL('../dist/', import.meta.url));
+export async function createApp(db, config, now = Date.now) {
+  const app = express();
+  app.disable('x-powered-by');
+  const ctx = { config, store: await initStore(db), now };
+  ctx.auth = makeCredentials(ctx);
+  ctx.limits = makeLimits(ctx);
+
+  app.use(
+    helmet({
+      strictTransportSecurity: config.secure,
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          connectSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          objectSrc: ["'none'"],
+          styleSrc: ["'self'"],
+          fontSrc: ["'self'"],
+          imgSrc: ["'self'", 'data:'],
+          frameAncestors: ["'none'"],
+          baseUri: ["'none'"],
+          formAction: ["'self'"],
+          upgradeInsecureRequests: config.secure ? [] : null,
+        },
+      },
+      referrerPolicy: { policy: 'no-referrer' },
+    })
+  );
+  app.use(
+    '/api',
+    protectWrites(config.origin),
+    express.json({ limit: '8kb', strict: true }),
+    await accountRoutes(ctx),
+    (req, res) => res.status(404).json({ message: 'Unknown API route.' })
+  );
+  app.use('/assets', express.static(root + 'assets', { index: false, fallthrough: false }));
+  const shell = (req, res) => res.set('Cache-Control', 'no-store').sendFile(root + 'index.html');
+  app.get('/dashboard', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!(await ctx.auth.identify(req))) return res.redirect(303, '/login');
+    shell(req, res);
+  });
+  app.get(['/', '/login', '/register'], shell);
+  app.use((req, res) => res.status(404).send('Page not found.'));
+  app.use(handleError);
+  return app;
+}
