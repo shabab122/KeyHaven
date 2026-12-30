@@ -3,6 +3,7 @@ import '@fontsource-variable/dm-sans';
 import './style.css';
 import { Access } from './pages/Access';
 import { Dashboard } from './pages/Dashboard';
+import { Comparison } from './pages/Comparison';
 import { Brand } from './components/Common';
 import { api } from './api';
 
@@ -13,13 +14,15 @@ window.addEventListener('pageshow', (e) => {
 
 async function start() {
   try {
-    if (location.pathname === '/dashboard') {
+    if (['/dashboard', '/comparison'].includes(location.pathname)) {
       const account = await api('me');
-      root.render(<Dashboard initial={account} />);
+      root.render(
+        location.pathname === '/comparison' ? <Comparison /> : <Dashboard initial={account} />
+      );
     } else {
       const info = await api('config');
       if (info.signedIn) location.replace('/dashboard');
-      else root.render(<Access />);
+      else root.render(<Access pending={info.pending} />);
     }
   } catch (error) {
     if (error.status === 401) return location.replace('/login');

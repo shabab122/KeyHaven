@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   AlertCircle,
   CircleCheck,
@@ -6,7 +6,9 @@ import {
   EyeOff,
   LockKeyhole,
   LoaderCircle,
+  X,
   ArrowRight,
+  ShieldCheck,
   Info,
 } from 'lucide-react';
 
@@ -72,14 +74,23 @@ export function Password({ label = 'Password', creating = false, ...props }) {
     />
   );
 }
+export function CodeField() {
+  return (
+    <Field
+      label="Email code"
+      name="code"
+      autoComplete="one-time-code"
+      spellCheck={false}
+      inputMode="numeric"
+      maxLength={6}
+      pattern="[0-9]{6}"
+      placeholder="6-digit code"
+    />
+  );
+}
 export function Submit({ busy, children, disabled = false, arrow = true }) {
   return (
-    <button
-      type="submit"
-      className="primary"
-      disabled={busy || disabled}
-      aria-busy={busy}
-    >
+    <button type="submit" className="primary" disabled={busy || disabled} aria-busy={busy}>
       {busy ? (
         <>
           <LoaderCircle className="spin" size={19} />
@@ -116,3 +127,68 @@ export function useAction() {
   return { perform, busy, error, setError };
 }
 
+export function Modal({ title, onClose, locked = false, children }) {
+  const ref = useRef(null);
+  const heading = useId();
+  useEffect(() => {
+    const el = ref.current;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog
+      aria-labelledby={heading}
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!locked) onClose();
+      }}
+    >
+      <div className="modal-title">
+        <h2 id={heading}>{title}</h2>
+        {!locked && (
+          <button className="icon-btn" aria-label="Close" onClick={onClose}>
+            <X size={22} />
+          </button>
+        )}
+      </div>
+      {children}
+    </dialog>
+  );
+}
+
+export function Guide() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="guide-link" onClick={() => setOpen(true)}>
+        <ShieldCheck size={17} /> How sign-in works
+      </button>
+      {open && (
+        <Modal title="How sign-in works" onClose={() => setOpen(false)}>
+          <div className="guide">
+            <h3>1. Verify your password</h3>
+            <p>
+              The server checks the saved bcrypt, Argon2id or scrypt hash. Five failed password
+              attempts within ten minutes trigger a five-minute lockout.
+            </p>
+            <h3>2. Confirm an email code</h3>
+            <p>
+              When email verification is on, a correct password sends a six-digit code. Enter it
+              within five minutes. It works once, with at most five wrong tries and a 60-second
+              resend cooldown.
+            </p>
+            <h3>3. Start a session</h3>
+            <p>
+              Only after every required check does the server create a session. Its random ID is in
+              an HttpOnly cookie. It expires after 30 minutes or ends when you sign out.
+            </p>
+          </div>
+          <button className="primary" onClick={() => setOpen(false)}>
+            Got it
+          </button>
+        </Modal>
+      )}
+    </>
+  );
+}

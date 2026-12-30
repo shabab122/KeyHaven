@@ -10,8 +10,10 @@ try {
   if (['test', 'admin', 'config', 'local'].includes(db.databaseName))
     throw new Error('Use a dedicated database.');
   const app = await createApp(db, config);
+  if (!config.smtp.user || !config.smtp.pass)
+    console.log('Email OTP needs SMTP_USER and SMTP_PASS in your private .env.');
   const server = app.listen(config.port, '127.0.0.1', () => {
-    console.log('Keyhaven at ' + config.origin + ' | ' + config.mode + ' | MongoDB connected');
+    console.log('Keyhaven at ' + config.origin + ' | session | MongoDB connected');
   });
   server.on('error', async (err) => {
     console.error('Could not start HTTP server.', err.code);

@@ -6,14 +6,23 @@ import { handleError, protectWrites } from './http.js';
 import { makeLimits } from './auth/limits.js';
 import { makeCredentials } from './auth/credentials.js';
 import { accountRoutes } from './routes/account.js';
+import { makeMailSender } from './auth/mail.js';
+import { makeEmailOtp } from './auth/email-otp.js';
+import { emailRoutes } from './routes/email.js';
+import { comparisonRoutes } from './routes/comparison.js';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
-export async function createApp(db, config, now = Date.now) {
+export async function createApp(
+  db,
+  config,
+  { now = Date.now, sendMail = makeMailSender(config) } = {}
+) {
   const app = express();
   app.disable('x-powered-by');
-  const ctx = { config, store: await initStore(db), now };
+  const ctx = { config, store: await initStore(db), now, sendMail };
   ctx.auth = makeCredentials(ctx);
   ctx.limits = makeLimits(ctx);
+  ctx.otp = makeEmailOtp(ctx);
 
   app.use(
     helmet({
@@ -41,11 +50,13 @@ export async function createApp(db, config, now = Date.now) {
     protectWrites(config.origin),
     express.json({ limit: '8kb', strict: true }),
     await accountRoutes(ctx),
+    emailRoutes(ctx),
+    comparisonRoutes(ctx),
     (req, res) => res.status(404).json({ message: 'Unknown API route.' })
   );
   app.use('/assets', express.static(root + 'assets', { index: false, fallthrough: false }));
   const shell = (req, res) => res.set('Cache-Control', 'no-store').sendFile(root + 'index.html');
-  app.get('/dashboard', async (req, res) => {
+  app.get(['/dashboard', '/comparison'], async (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (!(await ctx.auth.identify(req))) return res.redirect(303, '/login');
     shell(req, res);

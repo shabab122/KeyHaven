@@ -1,0 +1,37 @@
+import { api } from '../api';
+import { Brand, Guide, Notice, useAction } from './Common';
+
+export function Header() {
+  const { busy, error, perform } = useAction();
+  return (
+    <>
+      <header className="topbar">
+        <div className="container">
+          <Brand />
+          <nav className="header-actions" aria-label="Account navigation">
+            <a href="/dashboard">Dashboard</a>
+            <a href="/comparison">Compare hashes</a>
+            <Guide />
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() =>
+                perform(async () => {
+                  await api('logout', {});
+                  location.replace('/login');
+                })
+              }
+            >
+              Sign out
+            </button>
+          </nav>
+        </div>
+      </header>
+      {error && (
+        <div className="container">
+          <Notice>{error}</Notice>
+        </div>
+      )}
+    </>
+  );
+}
