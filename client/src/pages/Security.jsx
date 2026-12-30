@@ -197,7 +197,7 @@ export function Security({ account }) {
   };
   if (codes)
     return (
-      <main className="container dashboard">
+      <main id="main-content" tabIndex={-1} className="container dashboard">
         <Codes codes={codes} />
       </main>
     );
@@ -205,7 +205,7 @@ export function Security({ account }) {
   return (
     <div className="home">
       <Header />
-      <main className="container dashboard security-page">
+      <main id="main-content" tabIndex={-1} className="container dashboard security-page">
         <div className="page-title">
           <h1>Sign-in security</h1>
           <p>Manage stronger sign-in methods and account recovery.</p>

@@ -57,7 +57,7 @@ export function Activity() {
   return (
     <div className="home">
       <Header />
-      <main className="container dashboard activity-page">
+      <main id="main-content" tabIndex={-1} className="container dashboard activity-page">
         <div className="page-title">
           <h1>Security activity</h1>
           <p>Monitor sign-ins, review security alerts and see changes to your account.</p>
@@ -95,9 +95,7 @@ export function Activity() {
           <div className="section-row activity-toolbar">
             <div>
               <h2>Activity history</h2>
-              <p>
-                Events recorded after the V2.3 upgrade · {data?.retentionDays ?? 90}-day retention
-              </p>
+              <p>Account activity · {data?.retentionDays ?? 90}-day retention</p>
             </div>
             <div className="factor-actions">
               <button className="secondary" disabled={busy} onClick={() => perform(() => load())}>
@@ -167,7 +165,7 @@ export function Activity() {
                   className="secondary"
                   disabled={busy}
                   onClick={() => acknowledge(event.id)}
-                  aria-label={'Mark alert as read: ' + event.label}
+                  aria-label={'Mark read: ' + event.label}
                 >
                   Mark read
                 </button>

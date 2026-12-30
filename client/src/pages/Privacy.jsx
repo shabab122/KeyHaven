@@ -224,7 +224,7 @@ export function Privacy({ account }) {
   return (
     <div className="home">
       <Header />
-      <main className="container dashboard settings-page">
+      <main id="main-content" tabIndex={-1} className="container dashboard settings-page">
         <div className="page-title">
           <h1>Privacy &amp; data</h1>
           <p>

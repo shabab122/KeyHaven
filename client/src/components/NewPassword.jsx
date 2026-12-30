@@ -31,13 +31,15 @@ export function NewPassword({ email = '', name = '', onValidity }) {
       <Password
         label="Confirm new password"
         name="confirmPassword"
+        aria-invalid={Boolean(confirm && confirm !== password)}
+        aria-describedby={confirm && confirm !== password ? 'password-match-error' : undefined}
         creating
         value={confirm}
         maxLength={72}
         onChange={(e) => change(password, e.target.value)}
       />
       {confirm && confirm !== password && (
-        <p className="field-error" role="status">
+        <p id="password-match-error" className="field-error" role="status">
           Passwords do not match.
         </p>
       )}

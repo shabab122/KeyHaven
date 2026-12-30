@@ -1,9 +1,9 @@
 {
   "name": "keyhaven-auth",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "type": "module",
-  "description": "Keyhaven 2.5: account privacy, personal data export and protected deletion",
+  "description": "Keyhaven \u2014 identity and account security",
   "engines": {
     "node": ">=22.14"
   },

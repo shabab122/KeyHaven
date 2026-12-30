@@ -1,22 +1,38 @@
-# Validation — Keyhaven 2.5.0
+# Keyhaven — Validation
 
-Date: 31 December 2026. Base: verified exact Keyhaven_v2.4.0.zip.
-Base SHA-256: 622495f63c4f83a8674ca8ee4dc1bc2ff55688a0dc8c115e27a98ccc2ad6518a
+**Date:** 31 December 2026
 
-## Actually executed
+The final local release was built from the verified previous source archive (SHA-256: c8399dafb74c71ab600224a749f3e267313f5ef26d884d09da27b93a5870b99a). All 83 prior source files were retained. The pinned dependency graph was unchanged.
 
-- Installed the existing pinned dependencies using npm ci with dev dependencies. No new runtime or dev dependencies.
-- Production React/esbuild build passed. The inherited ~1.1 MB JS bundle size warning remains.
-- Node v24.24.0: 24 non-MongoDB tests passed (19 inherited, five new).
-  - `node --test --test-concurrency=1 tests/{privacy,rbac,suspension,admin-router,activity-router,audit,hashes}.test.js`: 23 passed.
-  - `node --test tests/privacy-router.test.js`: one passed.
-- New exercises: credential and ID exclusion from exports, export bounds, privacy default and input type, fresh sign-in window and enrolled factor rules, backup-code rejection, staff deletion restriction, version-checked deletion, pending-account management prohibition, cleanup scoping and retry after simulated failure, redacted admin references, user deletion last, same-origin protection, strict request schemas, verified password, no-store attachment, current-account query scoping, 202 response and revocation behavior using an actual HTTP server with database/auth test doubles.
-- Attempted the new live-MongoDB integration test: stopped during fixture creation with MongoServerSelectionError (ECONNREFUSED 127.0.0.1:27017). MongoDB is not installed/running in this workspace. Its database assertions and inherited live-Mongo tests could not execute.
-- Browser UI was not tested interactively: the chromium wrapper exists but the executable binary is missing. The JSX/CSS production build succeeded.
-- No new npm vulnerability audit or independent security assessment. The V2.4 local acceptance result was not explicitly confirmed in this conversation.
+## Executed checks
 
-## Required before acceptance
+| Check                                       | Result                                                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Production React/esbuild build              | Successful                                                                                                         |
+| Full automated suite (`npm test`)           | 59 passed, 0 failed                                                                                                |
+| Live MongoDB integration                    | Successful, isolated MongoDB 7.0.14                                                                                |
+| Browser UI with controlled API responses    | Interaction checks passed                                                                                          |
+| Automated accessibility audit               | 24 screen/state scans, no violations in selected WCAG 2.0/2.1 A/AA axe rules                                       |
+| Final responsive dashboard recheck          | 320, 390 and 1024 px; no automated violations or horizontal overflow                                               |
+| Actual browser + Express + MongoDB workflow | Registration, login, privacy preference, JSON export, second-session revocation, and account deletion/purge passed |
+| Virtual WebAuthn authenticator              | Passkey enrollment, passwordless assertion, authenticated session and protected dashboard rendering passed         |
+| npm audit                                   | 0 vulnerabilities reported                                                                                         |
 
-Test with a disposable account using an isolated, running local MongoDB server and the README V2.5 checklist; run npm test. Verify preference persistence, owner-only export, no secret fields, fresh authentication, backup-code restrictions, staff protection, irreversible deletion across multiple browsers, worker retry after restart, and preservation of unrelated records. Confirm MongoDB index setup and real admin-redaction behavior. Verify desktop/mobile UI and previous workflows. Do not test deletion on a real account you intend to retain.
+### Regression coverage
 
-This is a local development milestone, not production-ready or a legal erasure/compliance guarantee. Cleanup is not a distributed transaction: job delay, crash or in-flight writes can leave temporary records until their TTL expires. External backups, prior downloads, delivered emails and authenticator copies are outside cleanup. See README for boundaries and downgrade warning.
+The full test suite ran under Node.js 24.24.0 against an ephemeral, loopback-only MongoDB instance. It covered password hashing and legacy hash compatibility, registration and email ownership, password policy, password and OTP rate limits, email OTP, reset and recovery, TOTP encryption and replay protection, backup-code concurrency, WebAuthn challenge validation, session expiry and revocation, scoped security activity, RBAC, administrator actions, owner-scoped export, and durable deletion.
+
+The browser checks exercised the built frontend with synthetic and actual API flows, including desktop/mobile navigation, responsive content, skip navigation, form labels, password visibility, modal focus/Escape/restoration, alert acknowledgement, profile updates, download, deletion confirmation, and auditor read-only presentation. Desktop and mobile screenshots were inspected. No uncaught page errors were reported in the synthetic UI audit.
+
+## Boundaries
+
+- SMTP was exercised using the test fixture's controlled sender rather than a real inbox or user credentials. Configure and test your own SMTP credentials locally.
+- A browser-provided virtual authenticator verified WebAuthn; physical security keys, specific devices and biometric hardware were not tested. One initial virtual-authenticator run verified the assertion but timed out waiting for dashboard navigation; subsequent tests verified the authenticated session and successful protected dashboard rendering.
+- Automated accessibility checks cannot establish full WCAG conformance; manual screen-reader and additional browser/device testing remain valuable.
+- The inherited approximately 1.1 MB minified JS bundle warning remains; no new dependency was added.
+- Account deletion cleanup is retryable but not transactional across collections. External backups, prior downloads, delivered emails and external authenticator copies remain outside the cleanup; in-flight records may persist until expiry. Use disposable accounts for deletion tests.
+- No deployment, production infrastructure, independent penetration test, or legal compliance assessment was performed. This is a completed local-development project, not a guarantee of production security.
+
+## Local verification
+
+With a private configuration and isolated MongoDB running, use `npm ci --include=dev`, `npm run build`, `npm test`, then `npm start`. Verify live SMTP delivery and your preferred authenticator on your own device before relying on them. Keep the private application key and database configuration unchanged when updating. Never downgrade a database containing pending deletion requests to older code that does not enforce that state.

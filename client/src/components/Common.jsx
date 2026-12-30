@@ -52,6 +52,7 @@ export function Field({ label, icon: Icon, type = 'text', ...props }) {
             type="button"
             className="icon-btn"
             aria-label={visible ? 'Hide password' : 'Show password'}
+            aria-pressed={visible}
             onClick={() => show(!visible)}
           >
             {visible ? <EyeOff size={19} /> : <Eye size={19} />}
@@ -130,10 +131,16 @@ export function useAction() {
 export function Modal({ title, onClose, locked = false, children }) {
   const ref = useRef(null);
   const heading = useId();
+  const headingRef = useRef(null);
   useEffect(() => {
     const el = ref.current;
+    const previous = document.activeElement;
     el.showModal();
-    return () => el.close();
+    headingRef.current?.focus();
+    return () => {
+      if (el.open) el.close();
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    };
   }, []);
   return (
     <dialog
@@ -145,7 +152,9 @@ export function Modal({ title, onClose, locked = false, children }) {
       }}
     >
       <div className="modal-title">
-        <h2 id={heading}>{title}</h2>
+        <h2 id={heading} ref={headingRef} tabIndex={-1}>
+          {title}
+        </h2>
         {!locked && (
           <button className="icon-btn" aria-label="Close" onClick={onClose}>
             <X size={22} />

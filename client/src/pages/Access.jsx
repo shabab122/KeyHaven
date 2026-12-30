@@ -296,24 +296,21 @@ export function Access({ pending, link, passkeyAvailable }) {
       ' · Keyhaven';
   }, [register, reset, forgot]);
   return (
-    <main className="access">
-      <aside className="scene">
+    <main className="access" id="main-content">
+      <aside className="scene" aria-label="Keyhaven">
         <Brand />
         <div className="caption">
-          <div className="caption-kicker">
-            <ShieldCheck size={18} /> Account security
-          </div>
-          <h2>
+          <p className="scene-heading">
             Your identity.
             <br />
             Your security.
             <br />
             Your control.
-          </h2>
+          </p>
           <p>Manage sign-in, verified email and account recovery in one secure place.</p>
         </div>
       </aside>
-      <section className="access-body">
+      <section className="access-body" aria-label="Account access">
         <div className="form-area">
           {matching ? (
             <CompleteLink purpose={link.purpose} token={link.token} />

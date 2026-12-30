@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.6.0 — Final local release
+
+- Redesign authenticated navigation, dashboard, account access, and responsive layouts using a cohesive visual system.
+- Add keyboard skip navigation, active-page semantics, accessible mobile navigation, visible focus, password visibility state, and dialog focus restoration.
+- Improve password validation feedback, table keyboard access, contrast, touch targets, reduced-motion and forced-colors support.
+- Enforce the existing absolute session deadline consistently across authenticated views without continuous polling.
+- Consolidate documentation into a professional project README and complete local regression review. Deployment infrastructure is intentionally out of scope.
+
 ## 2.5.0 — Account privacy & data management
 
 - Add authenticated Privacy page, persisted dashboard email-hiding preference, data retention information and owner-scoped personal data export.
