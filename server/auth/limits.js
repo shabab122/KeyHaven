@@ -72,5 +72,9 @@ export function makeLimits({ store, config, now }) {
       clear: () => limits.deleteOne({ _id, count: { $lt: config.maxFailures } }),
     };
   }
-  return { byIp, byAccount };
+  async function consume(scope, value, max, seconds) {
+    const state = await bump(key(scope, value), seconds);
+    if (state.count > max) slowDown(state);
+  }
+  return { byIp, byAccount, consume };
 }
