@@ -34,6 +34,12 @@ export function Header() {
               Devices
             </a>
             <a
+              href="/activity"
+              aria-current={location.pathname === '/activity' ? 'page' : undefined}
+            >
+              Activity
+            </a>
+            <a
               href="/comparison"
               aria-current={location.pathname === '/comparison' ? 'page' : undefined}
             >

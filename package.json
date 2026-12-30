@@ -1,9 +1,9 @@
 {
   "name": "keyhaven-auth",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
-  "description": "Keyhaven 2.2: advanced authentication, passkeys, TOTP and session management",
+  "description": "Keyhaven 2.3: authentication, security activity, audit logs and alerts",
   "engines": {
     "node": ">=22.14"
   },

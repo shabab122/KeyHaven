@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { body, HttpError } from '../http.js';
 import { event } from '../db/store.js';
 
-export function sessionsRoutes({ store, auth, now, limits }) {
+export function sessionsRoutes({ store, auth, now, limits, audit }) {
   const api = Router();
   const viewQuery = (req) => ({
     userId: req.auth.user._id,
@@ -46,6 +46,7 @@ export function sessionsRoutes({ store, auth, now, limits }) {
         { _id: req.auth.user._id, version: req.auth.user.version },
         { $push: event('Session revoked', now()) }
       );
+      await audit.record('session.revoked', req.auth.user._id, req);
       res.json({ message: 'Session signed out.', current });
     }
   );
@@ -64,6 +65,7 @@ export function sessionsRoutes({ store, auth, now, limits }) {
         { _id: req.auth.user._id, version: req.auth.user.version },
         { $push: event('Other sessions revoked', now()) }
       );
+      await audit.record('session.others-revoked', req.auth.user._id, req);
       res.json({ message: 'Other sessions signed out.', revoked: result.deletedCount });
     }
   );

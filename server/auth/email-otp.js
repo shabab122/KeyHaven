@@ -3,7 +3,7 @@ import { lookup, randomId } from './secrets.js';
 import { hasStrong } from './factor-policy.js';
 import { HttpError } from '../http.js';
 
-export function makeEmailOtp({ store, config, now, auth, limits, sendMail }) {
+export function makeEmailOtp({ store, config, now, auth, limits, sendMail, audit }) {
   const digest = (row, code) =>
     createHmac('sha256', config.otpKey)
       .update(JSON.stringify([row._id, row.generation, row.userId, row.purpose, code]))
@@ -114,7 +114,11 @@ export function makeEmailOtp({ store, config, now, auth, limits, sendMail }) {
       Buffer.from(digest(reserved, code), 'hex')
     );
     if (!matches) {
-      await guard.fail();
+      try {
+        await guard.fail();
+      } finally {
+        if (purpose === 'login') await audit.failure('factor.failed', user._id, req, 'email-otp');
+      }
       throw new HttpError(401, 'Incorrect email code. Maximum five attempts.');
     }
     // A conditional state transition lets only one request consume a correct code.

@@ -1528,3 +1528,156 @@ thead {
     gap: 9px;
   }
 }
+
+/* v2.3: account-scoped audit history */
+.activity-page {
+  display: grid;
+  gap: 20px;
+}
+.activity-page .page-title {
+  margin-bottom: 0;
+}
+.activity-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.activity-metrics .card {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+}
+.activity-metrics .card > svg {
+  color: var(--teal);
+}
+.activity-metrics .card > strong {
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+.activity-metrics .card > p {
+  font-size: 13px;
+}
+.activity-toolbar {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.activity-toolbar p {
+  font-size: 13px;
+  margin-top: 4px;
+}
+.activity-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.activity-filters button[aria-pressed='true'] {
+  background: var(--teal);
+  color: white;
+  border-color: var(--teal);
+}
+.audit-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+}
+.audit-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: #ecf5f3;
+  color: #145e58;
+  border-radius: 10px;
+}
+.audit-row.warning .audit-icon {
+  background: #fff4d8;
+  color: #875000;
+}
+.audit-row.high .audit-icon {
+  background: #ffeded;
+  color: #a12727;
+}
+.audit-detail {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.audit-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.audit-detail p {
+  font-size: 13px;
+  margin-top: 4px;
+}
+.audit-detail p svg {
+  vertical-align: middle;
+}
+.audit-tag,
+.audit-unread {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 650;
+  border-radius: 20px;
+  background: #ecf5f3;
+  color: #145e58;
+}
+.audit-tag.warning {
+  background: #fff4d8;
+  color: #875000;
+}
+.audit-tag.high {
+  background: #ffeded;
+  color: #a12727;
+}
+.audit-unread {
+  background: #e7efff;
+  color: #245198;
+}
+.audit-row .secondary {
+  flex: none;
+}
+.activity-empty {
+  padding: 20px 0;
+  text-align: center;
+}
+@media (max-width: 650px) {
+  .activity-metrics {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .activity-metrics .card {
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+  }
+  .activity-metrics .card > strong {
+    font-size: 24px;
+  }
+  .audit-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+  .audit-row .secondary {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .activity-toolbar {
+    gap: 12px;
+  }
+}
+
+.activity-alert-banner {
+  background: #fff7e3;
+  border-color: #e7d5a7;
+  color: #735010;
+}

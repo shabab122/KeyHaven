@@ -61,9 +61,10 @@ export function lifecycleRoutes(ctx) {
     validPassword(data.password, row.email, data.name);
     const passwordHash = await hashPassword(data.password, config.passwordAlgorithm);
     await links.consume(row);
+    const userId = randomId();
     try {
       await store.users.insertOne({
-        _id: randomId(),
+        _id: userId,
         email: row.email,
         name: data.name,
         passwordHash,
@@ -77,6 +78,7 @@ export function lifecycleRoutes(ctx) {
       if (error.code !== 11000) throw error;
       throw stale();
     }
+    await ctx.audit.record('account.created', userId, req);
     res.status(201).json({ message: 'Account created. Sign in with your new password.' });
   });
 
@@ -153,6 +155,7 @@ export function lifecycleRoutes(ctx) {
     );
     if (!changed.matchedCount) throw stale();
     await revokePrevious(req, res, user);
+    await ctx.audit.record('password.reset', user._id, req);
     // A successful reset invalidates earlier recovery links by account version; no automatic login.
     links.notify(user.email, 'notice-password');
     res.json({ message: 'Password reset. Sign in again with your new password.' });
@@ -169,6 +172,7 @@ export function lifecycleRoutes(ctx) {
       }
     );
     if (!result.matchedCount) throw stale();
+    await ctx.audit.record('profile.updated', user._id, req);
     res.json({ name, message: 'Profile updated.' });
   });
   api.post(
@@ -196,6 +200,7 @@ export function lifecycleRoutes(ctx) {
       );
       if (!result.matchedCount) throw stale();
       await revokePrevious(req, res, user);
+      await ctx.audit.record('password.changed', user._id, req);
       links.notify(user.email, 'notice-password');
       res.json({ message: 'Password changed. Sign in again.' });
     }
@@ -220,6 +225,7 @@ export function lifecycleRoutes(ctx) {
       );
       if (!result.matchedCount) throw stale();
       await revokePrevious(req, res, user);
+      await ctx.audit.record('factor.recovery-key', user._id, req);
       links.notify(user.email, 'notice-recovery');
       res.json({
         recoveryKey: raw,
@@ -298,6 +304,11 @@ export function lifecycleRoutes(ctx) {
         await revokePrevious(req, res, user);
         links.notify(user.email, 'notice-email');
       }
+      await ctx.audit.record(
+        data.purpose === 'change' ? 'email.changed' : 'email.verified',
+        user._id,
+        req
+      );
       res.json({
         message: data.purpose === 'change' ? 'Email changed. Sign in again.' : 'Email verified.',
         signIn: data.purpose === 'change',

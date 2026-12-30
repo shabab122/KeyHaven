@@ -1,11 +1,39 @@
-# Keyhaven v2.2.0 — Advanced Authentication & Device Security
+# Keyhaven v2.3.0 — Security Intelligence, Audit Logs & Alerts
 
 A MERN (MongoDB, Express, React, Node.js) identity and account security project.
-This is the second personal-development milestone after the course's v2.0.0. It preserves v2.1's verified account lifecycle, email sign-in verification, session login and password hashing lab.
+This is the third personal-development milestone after the course's v2.0.0. It preserves v2.2 advanced authentication and all previous account lifecycle features.
 
 **Release status:** local development/staging milestone. Not a claim of production security, certification or universal deployment readiness.
 
-## What's new in v2.2
+## What's new in v2.3
+
+- **Security Activity:** authenticated account-specific event history with filter tabs, cursor pagination (25 records at a time), unread alerts, and 24-hour successful/failed sign-in counts. Use Activity in the navigation or open it from the dashboard, which shows a banner for unread security alerts.
+- **Persistent audit events:** a new auditEvents collection records successful registration, completed sign-ins, incorrect password and eligible MFA verification attempts, explicit sign-out, sensitive account changes, and device session revocation.
+- **Rule-based security intelligence:** a completed login with a previously unseen coarse browser/OS label creates a review alert when prior successful sign-ins exist in the retained history. Three observed password/MFA failures in ten minutes result in a review alert (one per fixed ten-minute bucket). Backup code sign-ins, password changes/resets, email changes, and advanced factor changes are high-severity alerts. The first successful sign-in establishes the baseline.
+- **In-app alert acknowledgement:** mark one or all alerts read; this does not revoke a session or erase the underlying event.
+- **Data minimization:** fixed event labels, internal owner ID, timestamp, expiry, coarse browser/OS classification, and allowlisted authentication method. No request bodies, raw IPs, full User-Agent strings, passwords, OTPs, backup codes, cookies, credential IDs or link tokens in this collection.
+
+### Audit API and data policy
+
+| API                          | Function                                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| GET /api/activity?filter=all | Activity page and summary (also alerts, signins, changes; optional opaque before cursor) |
+| POST /api/activity/read      | Mark an owned alert read with its id                                                     |
+| POST /api/activity/read-all  | Mark all owned alerts read                                                               |
+
+All three require a valid authenticated session. Writes inherit same-origin request protection. The authenticated account ID is used for every database query, not a client-supplied owner. Results exclude internal owner IDs and expiry. A TTL index expires audit records after 90 days; queries explicitly hide expired entries even before physical deletion. Existing six-event dashboard records are kept unchanged; they are not retrospectively copied to the new log.
+
+**Limitations:** This is rule-based, not AI, malware detection, IP geolocation, or a unique-device fingerprint. Browser labels are client-reported and spoofable; two computers with the same label are indistinguishable. Simultaneous unfamiliar-device sign-ins can create multiple review alerts. Fixed buckets may create another repeated-attempt alert across a bucket boundary. Authentication rate limits remain independent. Events are best-effort and record writes are not transactional with authentication changes; an unavailable audit collection can cause missing entries. The database is not tamper-proof and administrators with database access can change records. Expiration, invalid input, blocked requests, unknown accounts, failed enrollment, unbound invalid factors, and all system/network events are not comprehensively logged. New alerts are in-app only; existing best-effort security email notices remain unchanged. Production centralized monitoring, external immutable storage, alert email delivery, and admin access are future work.
+
+### V2.3 smoke test
+
+1. Sign in, open Activity and confirm a successful sign-in appears; refresh after a profile change.
+2. In another test browser (different browser family or OS), sign in with your own account and check the unfamiliar-browser alert. A different browser profile with the same browser/OS label is not enough.
+3. On a disposable account or staging database, submit three wrong passwords, then sign in correctly before triggering the existing five-attempt lockout. Confirm failed attempts and repeated-failure alert.
+4. Filter Alerts, mark one read and then mark all read. Check that the events remain listed. Open Activity with a different test account; its history must not include the first account's events.
+5. Open Devices to revoke an additional session, and check Activity. Run npm test against an isolated local MongoDB instance before deploying.
+
+## Preserved from v2.2
 
 - Authenticator app (TOTP): local setup QR/manual key, confirmation, encrypted secret storage, expiry, rate limiting and atomic time-step replay protection. Works with standard authenticator apps.
 - WebAuthn passkeys: passwordless sign-in or a passkey after password verification. User verification is required. Manage up to eight registered credentials.
@@ -50,9 +78,9 @@ This is the second personal-development milestone after the course's v2.0.0. It 
 5. Run `npm run build`, then `npm start`, or use `bash run.sh` after configuring .env.
 6. Open exactly the configured ORIGIN (default http://127.0.0.1:4000). Links use ORIGIN, so open emailed links **on the same laptop** for a loopback demo. A link opened on a different device would point to that device's loopback. Email change and legacy verification additionally require the original signed-in browser.
 
-### Upgrade an existing v2.1 checkout (preserve history)
+### Upgrade an existing v2.2 checkout (preserve history)
 
-- Start a new branch (suggested: feature/v2.2-advanced-authentication) from main after merging v2.1. Overlay this archive's contents onto the repository root; do not nest the enclosing folder or overwrite .git. Review the diff, test locally, then commit and open a PR.
+- Start a new branch (suggested: feature/v2.3-security-intelligence) from main after merging v2.2. Overlay this archive's contents onto the repository root; do not nest the enclosing folder or overwrite .git. Review the diff, test locally, then commit and open a PR.
 - Keep your private .env, APP_KEY and existing MONGODB_URI. Back up the database and .env separately first. No destructive migration is needed: new collections and indexes are initialized automatically. Existing account records and password hashes remain compatible.
 - Refresh dependencies (npm ci --include=dev), rebuild (npm run build), restart. ZIP contains source only, not prebuilt assets or dependencies.
 - **Do not roll back to v2.1 against a DB containing v2.2 strong-factor enrollments:** the old server cannot enforce the new factor policy. Roll forward with a fix instead. Restoring a pre-upgrade backup deliberately also discards newer security changes and account data.
@@ -87,8 +115,6 @@ Before enrolling a passkey locally, change **only ORIGIN** in your private .env 
 5. Sign in on two independent browsers or profiles. On Devices, confirm both sessions appear; revoke the other one and verify that browser can no longer use protected pages. Repeat with individual revocation. Sign out others leaves your current session active.
 6. Rotate backup codes with current password and a recent factor; keep the new set offline, discard the old set. Try an old code — it must fail. Check mobile layout.
 
-
-
 ## Security design and limits
 
 - Passwords are hashed with Argon2id by default, with supported bcrypt/scrypt legacy verification. All algorithms enforce the existing 15-character minimum and 72 UTF-8-byte ceiling for compatibility with bcrypt. Passwords/OTP/link tokens/recovery keys are never persisted in plaintext. Each account link and recovery key is a cryptographically random 32-byte secret, stored only as a keyed digest. Link tokens live in URL fragments, then client memory; the browser clears the fragment. Do not forward links or store them in logs/screenshots.
@@ -96,7 +122,7 @@ Before enrolling a passkey locally, change **only ORIGIN** in your private .env 
 - Links expire after 15 minutes; one active link per account/purpose (registration by address), one-minute cooldown, rate limits by IP and address/account, atomic consumption. Version binding invalidates reset/change links when credentials change. Database TTL cleanup is eventual; queries enforce expiry immediately.
 - Password changes, email changes and recovery-key generation require current password; when a sign-in factor is enabled, additionally require a recent session verified with an accepted factor (five minutes). Strong enrollment, replacement, removal and code rotation apply the same step-up policy. Email change also proves the new inbox and binds to the initiating session. Password reset does not remove email verification or the sign-in factor.
 - Recovery key is shown once. It is independent of email, one-use on reset, and invalidated by replacement. Store it separately from the email account. Losing both password and key blocks reset when email sign-in verification is enabled. v2.2 backup codes are a separate mechanism; the legacy independent key remains valid for password recovery.
-- Existing security controls remain: protected sessions (15 minutes idle, 30 minutes maximum), keyed session ID digest, HttpOnly/SameSite=Strict cookies and Secure on HTTPS, JSON+Origin+custom-header request checks, Helmet CSP, Zod validation, account/IP limits, and bounded password work. Current version is still one server process, with no distributed email queue, independent security audit, admin console, full audit log or production load test.
+- Existing security controls remain: protected sessions (15 minutes idle, 30 minutes maximum), keyed session ID digest, HttpOnly/SameSite=Strict cookies and Secure on HTTPS, JSON+Origin+custom-header request checks, Helmet CSP, Zod validation, account/IP limits, and bounded password work. Current version is still one server process, with no distributed email queue, independent security audit, admin console, tamper-resistant centralized audit storage or production load test.
 - Email sign-in verification is a limited second step, not phishing-resistant authentication. NIST SP 800-63B does not allow email as an out-of-band authentication authenticator in its assurance framework. Keep the current feature for compatibility; TOTP and passkeys now offer stronger choices. TOTP and backup codes can still be phished; WebAuthn passkeys are origin-bound. Email confirmation and recovery links serve different purposes.
 - TOTP uses HMAC-SHA1 per the standard, six digits and a 30-second period, accepts a one-step clock tolerance, and rejects previously accepted time-steps. The secret is encrypted with AES-256-GCM using a key derived from APP_KEY and user-bound authenticated data. Keep server time synchronized. Database compromise alone does not reveal plaintext TOTP secrets; compromise of both database and APP_KEY changes this threat model.
 - WebAuthn requires exact configured origin and relying-party ID, one-use server challenge, user presence and user verification. Only public credential material is stored. A passkey is associated with the account using the server-held credential and user handle. Session-bound enrollment and credential version checks prevent old challenges being used after security changes. Passkey support depends on browser/device; synced passkeys may be available on multiple devices.

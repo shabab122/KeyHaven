@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Mail, Laptop, ShieldCheck, CalendarDays, KeyRound, UserRound } from 'lucide-react';
+import { Mail, Laptop, ShieldCheck, CalendarDays, KeyRound, UserRound, Bell } from 'lucide-react';
 import { api } from '../api';
 import { Guide } from '../components/Common';
 import { Header } from '../components/Header';
@@ -99,6 +99,21 @@ export function Dashboard({ initial }) {
         {account.mfaEnabled &&
           !account.recoveryKeyConfigured &&
           !account.recoveryCodesRemaining && <NoticeRecovery />}
+        {account.unreadAlerts > 0 && (
+          <section className="recovery-banner activity-alert-banner">
+            <Bell size={20} />
+            <div>
+              <strong>
+                {account.unreadAlerts} unread security{' '}
+                {account.unreadAlerts === 1 ? 'alert' : 'alerts'}
+              </strong>
+              <p>Review unfamiliar sign-ins and security changes.</p>
+            </div>
+            <a className="secondary" href="/activity">
+              Review alerts
+            </a>
+          </section>
+        )}
         <div className="dashboard-title">
           <h2>Account security</h2>
           <span className="status">Signed in</span>
@@ -183,6 +198,9 @@ export function Dashboard({ initial }) {
               </li>
             ))}
           </ul>
+          <a className="secondary dashboard-device-link" href="/activity">
+            View activity &amp; alerts
+          </a>
         </section>
         <div className="small-guide">
           <Guide />

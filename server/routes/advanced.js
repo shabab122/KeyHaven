@@ -92,6 +92,14 @@ export function advancedRoutes(ctx) {
     if (!result.matchedCount) throw changed();
     await store.sessions.deleteMany({ userId: user._id, ver: { $lte: user.version } });
     await auth.revoke(req, res);
+    const type = {
+      '/security/totp/confirm': 'factor.totp-confirm',
+      '/security/totp/remove': 'factor.totp-remove',
+      '/security/passkeys/confirm': 'factor.passkey-confirm',
+      '/security/passkeys/remove': 'factor.passkey-remove',
+      '/security/recovery-codes/rotate': 'factor.recovery-rotate',
+    }[req.path];
+    if (type) await ctx.audit.record(type, user._id, req);
     accountLinks.notify(user.email, 'notice-factor');
     res.json({ message: 'Sign-in security updated. Sign in again.', ...(codes ? { codes } : {}) });
   }
@@ -221,7 +229,11 @@ export function advancedRoutes(ctx) {
       user.totp.lastStep
     );
     if (step === null) {
-      await guard.fail();
+      try {
+        await guard.fail();
+      } finally {
+        await ctx.audit.failure('factor.failed', user._id, req, 'totp');
+      }
       throw invalidFactor();
     }
     await advanced.consume(row);
@@ -242,7 +254,11 @@ export function advancedRoutes(ctx) {
     await advanced.attempt(row);
     const hash = recoveryHash(config, data.code);
     if (!user.recoveryCodeHashes?.includes(hash)) {
-      await guard.fail();
+      try {
+        await guard.fail();
+      } finally {
+        await ctx.audit.failure('factor.failed', user._id, req, 'recovery-code');
+      }
       throw invalidFactor();
     }
     await advanced.consume(row);
@@ -448,11 +464,19 @@ export function advancedRoutes(ctx) {
         },
       });
     } catch {
-      await guard.fail();
+      try {
+        await guard.fail();
+      } finally {
+        await ctx.audit.failure('factor.failed', user._id, req, 'passkey');
+      }
       throw invalidFactor();
     }
     if (!result.verified || !result.authenticationInfo.userVerified) {
-      await guard.fail();
+      try {
+        await guard.fail();
+      } finally {
+        await ctx.audit.failure('factor.failed', user._id, req, 'passkey');
+      }
       throw invalidFactor();
     }
     if (pending) await advanced.consume(pending.row);

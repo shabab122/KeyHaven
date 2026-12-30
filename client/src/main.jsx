@@ -5,6 +5,7 @@ import { Access } from './pages/Access';
 import { Dashboard } from './pages/Dashboard';
 import { Settings } from './pages/Settings';
 import { Security } from './pages/Security';
+import { Activity } from './pages/Activity';
 import { Sessions } from './pages/Sessions';
 import { Comparison } from './pages/Comparison';
 import { Brand } from './components/Common';
@@ -29,7 +30,7 @@ window.addEventListener('hashchange', () => {
 async function start() {
   try {
     if (
-      ['/dashboard', '/comparison', '/settings', '/security', '/sessions'].includes(
+      ['/dashboard', '/comparison', '/settings', '/security', '/sessions', '/activity'].includes(
         location.pathname
       )
     ) {
@@ -43,6 +44,8 @@ async function start() {
           <Security account={account} />
         ) : location.pathname === '/sessions' ? (
           <Sessions />
+        ) : location.pathname === '/activity' ? (
+          <Activity />
         ) : (
           <Dashboard initial={account} />
         )
